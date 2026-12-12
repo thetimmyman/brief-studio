@@ -57,6 +57,21 @@ const Outputs = (() => {
   function printable(p) {
     const text = (value) => xml(value).replace(/\r?\n/g, "<br>");
     const [dark, , paper, , accent] = Project.themes[p.theme];
+    const masthead = p.style
+      ? '<header style="print-color-adjust:exact;-webkit-print-color-adjust:exact;background:#152434' +
+        (p.style.background ? " url(" + p.style.background + ") center/cover" : "") +
+        ";color:white;border-bottom:4px solid " +
+        p.style.accent +
+        ';padding:18px 22px;margin-bottom:24px">' +
+        (p.style.logo
+          ? '<img style="display:block;width:auto;max-width:52%;max-height:40px" alt="' +
+            xml(p.style.name) +
+            '" src="' +
+            p.style.logo +
+            '">'
+          : xml(p.style.name)) +
+        "</header>"
+      : "";
     return (
       '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
       "<title>" +
@@ -70,7 +85,9 @@ const Outputs = (() => {
       "}p{margin:.35em 0}.lead{font-size:1.2em;font-weight:bold;margin:1.1em 0}small{font-size:.82em;color:#526474}section{break-inside:avoid;border-top:1px solid #c8d4dc;padding:.85em 0}body{overflow-wrap:anywhere}table{margin:.6em 0;width:100%;border-collapse:collapse}td{padding:.2em .6em;background:" +
       paper +
       "}td+td{text-align:right;font-weight:bold}figure{margin:8px 0}img{max-width:100%;max-height:280px}@page{margin:16mm}@media print{body{margin:0;background:white;font-size:11pt}main{padding:0}}</style>" +
-      "<main><b>" +
+      "<main>" +
+      masthead +
+      "<b>" +
       text(p.brand) +
       "</b><h1>" +
       text(p.title) +
@@ -99,7 +116,12 @@ const Outputs = (() => {
           if (s.layout === "image" && s.image)
             content = '<figure><img alt="' + xml(s.title) + '" src="' + s.image + '"></figure>' + content;
           return (
-            "<section><h2>" + text(s.title) + "</h2>" + content + (s.source ? "<small>" + text(s.source) + "</small>" : "") + "</section>"
+            "<section><h2>" +
+            text(s.title) +
+            "</h2>" +
+            content +
+            (s.source ? "<small>" + text(s.source) + "</small>" : "") +
+            "</section>"
           );
         })
         .join("") +
@@ -214,31 +236,35 @@ const Outputs = (() => {
           slide.addImage({ ...geom(img), data: img.data, altText: s.title });
         } else if (o.pairs) {
           const reversed = o.pairs.slice().reverse();
-          slide.addChart(ppt.ChartType.bar, [{ name: o.series, labels: reversed.map((a) => a[0]), values: reversed.map((a) => a[1]) }], {
-            ...geom(o),
-            barDir: "bar",
-            barGrouping: "clustered",
-            showLegend: false,
-            showTitle: false,
-            chartColors: reversed.map((_, i) => (i ? "849BB4" : color(spec.accent))),
-            showValue: true,
-            dataLabelPosition: "outEnd",
-            dataLabelColor: color(spec.fg),
-            dataLabelFormatCode: "General",
-            dataLabelFontBold: true,
-            dataLabelFontSize: 20,
-            catAxisLabelFontSize: 20,
-            catAxisLabelColor: color(spec.fg),
-            catAxisLabelFontFace: "Arial",
-            valAxisMinVal: 0,
-            valAxisMaxVal: Math.max(...o.pairs.map((a) => a[1])) * 1.3,
-            valAxisHidden: true,
-            catAxisLineShow: false,
-            catAxisMajorTickMark: "none",
-            valGridLine: { style: "none" },
-            catAxisLabelFontBold: true,
-            showCatName: false,
-          });
+          slide.addChart(
+            ppt.ChartType.bar,
+            [{ name: o.series, labels: reversed.map((a) => a[0]), values: reversed.map((a) => a[1]) }],
+            {
+              ...geom(o),
+              barDir: "bar",
+              barGrouping: "clustered",
+              showLegend: false,
+              showTitle: false,
+              chartColors: reversed.map((_, i) => (i ? "849BB4" : color(spec.accent))),
+              showValue: true,
+              dataLabelPosition: "outEnd",
+              dataLabelColor: color(spec.fg),
+              dataLabelFormatCode: "General",
+              dataLabelFontBold: true,
+              dataLabelFontSize: 20,
+              catAxisLabelFontSize: 20,
+              catAxisLabelColor: color(spec.fg),
+              catAxisLabelFontFace: "Arial",
+              valAxisMinVal: 0,
+              valAxisMaxVal: Math.max(...o.pairs.map((a) => a[1])) * 1.3,
+              valAxisHidden: true,
+              catAxisLineShow: false,
+              catAxisMajorTickMark: "none",
+              valGridLine: { style: "none" },
+              catAxisLabelFontBold: true,
+              showCatName: false,
+            },
+          );
         } else {
           slide.addText(o.copy, {
             ...geom(o),

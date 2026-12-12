@@ -16,7 +16,7 @@
 </section>
 <p id="results" class="sr" aria-live="polite"></p>
 <section id="gallery" class="gallery" aria-label="Videos">
-{% for film in films %}{% with main=film.cuts.all.0 %}
+{% for film in films %}{% with main=film.cover %}
 <a class="card" href="{% url 'watch' main.pk %}" data-collection="{{ film.collection }}" data-time="{{ film.date|date:'Ymd' }}" data-more="{% for variant in film.cuts.all %}{{ variant.label }} {{ variant.version }} {% endfor %}">
   <div class="still">
     <img {% if forloop.counter > 6 %}loading="lazy"{% endif %} src="{% url 'poster' main.pk %}" alt="" width="640" height="360">

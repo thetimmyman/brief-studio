@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}My brand{% endblock %}
+{% block main %}
+<div class="narrow">
+<a class="back" href="/">← Videos</a>
+<h1>My brand</h1>
+<p>This default applies to your new briefs and scene drafts. Opening a saved project keeps its original design.</p>
+{% if style %}
+<section class="sheet">
+<div class="brand-preview">
+{% if style.background %}<img class="brand-photo" src="{{ style.background }}" alt="">{% endif %}
+{% if style.logo %}<img class="brand-symbol" src="{{ style.logo }}" alt="Brand logo">{% endif %}
+<strong>{{ style.name }}</strong>
+</div>
+<small>Accent {{ style.accent|upper }} · Only in your account</small>
+<div class="inline">
+<a class="button" href="/studio/?new=1">New branded brief</a>
+<form method="post">{% csrf_token %}<button class="button secondary" data-confirm="Clear this default? Existing projects will keep their branding." name="remove" value="1">Clear default</button></form>
+</div>
+</section>
+{% endif %}
+<form class="sheet upload" method="post" enctype="multipart/form-data">{% csrf_token %}
+<h2>{% if style %}Replace your default{% else %}Set a default{% endif %}</h2>
+<p>In the editor, open Brand and choose Save style. Select the downloaded style here.</p>
+<label for="style">Brief Studio style</label>
+<input id="style" type="file" name="style" accept=".json" required>
+<div class="inline"><button class="button secondary">Save as default</button></div>
+</form>
+<small>Branded projects and exports can contain the logo and background. Share them only with approved recipients.</small>
+</div>
+{% endblock %}

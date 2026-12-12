@@ -5,8 +5,13 @@
 <section class="heading detail"><div><h1>{{ film.title }}</h1>
 <p class="count">{% if film.collection %}{{ film.collection }} <span>·</span>{% endif %} {{ film.date|date:"M j, Y" }} <span>·</span> {{ cut.width }} × {{ cut.height }} <span>·</span> {{ cut.duration }}{% if cut.version %} <span>·</span> {{ cut.version }}{% endif %}</p>
 </div>
-{% if cut.chapters %}<a class="button" href="/studio/?source={% url 'script' cut.pk %}">Draft from script <span aria-hidden="true">↗</span></a>{% endif %}
+{% if production %}<a class="button" id="editCut" href="/studio/?source={% url 'assemble' production.pk %}">Edit with notes ↗</a>{% elif cut.chapters %}
+<div class="draft-options">
+<a class="button secondary" href="/studio/?source={% url 'script' cut.pk %}">Draft from script</a>
+{% if cut.seconds < 600 %}<a class="button" id="reuse" href="/studio/?source={% url 'scenes' cut.pk %}" title="Start a draft with one still and the original mixed audio from each chapter">Reuse scenes ↗</a>{% endif %}
+</div>{% endif %}
 </section>
+{% if request.GET.capture %}<p class="banner" role="alert">Couldn’t recover media for every chapter. Check the original or use Draft from script for a text copy.</p>{% endif %}
 <div class="review">
 <section class="watch">
 <video id="screen" controls playsinline preload="metadata" aria-label="{{ film.title }} / {{ cut.label }}" poster="{% url 'poster' cut.pk %}" src="{% url 'movie' cut.pk %}"></video>
@@ -17,6 +22,7 @@
 {% endfor %}
 <a href="{% url 'add-cut' film.pk %}" class="pill">+ Add cut</a>
 </div>
+{% if production %}{% include "deliveries.html" %}{% endif %}
 {% if film.files.all %}
 <section class="files"><h2>Companion files</h2><div class="filelist">
 {% for doc in film.files.all %}

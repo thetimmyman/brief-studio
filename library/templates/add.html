@@ -11,5 +11,17 @@
 {% endfor %}
 <div class="inline"><button class="button" id="upload">{% if film %}Add cut{% else %}Add video{% endif %}</button>
 <a class="button secondary" href="{% if film %}{% url 'watch' film.cuts.first.pk %}{% else %}/{% endif %}">Cancel</a></div>
-</form></div>
+</form>
+{% if not film %}
+<form class="sheet upload" method="post" action="{% url 'produce' %}" enctype="multipart/form-data">{% csrf_token %}
+<h2>Bring in an editable cut</h2>
+<p>Use a Production ZIP from your offline editor to keep the movie, deck, narration and project together.</p>
+<label for="packet">Brief Studio Production ZIP</label>
+<input type="file" id="packet" name="packet" accept=".zip" required>
+<input type="hidden" name="action" value="import">
+<small>Use only your own trusted exports, up to 512 MB.</small>
+<div class="inline"><button class="button secondary" id="bring">Import production ZIP</button></div>
+</form>
+{% endif %}
+</div>
 {% endblock %}

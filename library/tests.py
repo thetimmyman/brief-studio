@@ -14,6 +14,43 @@ User = get_user_model()
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class Accounts(TestCase):
+    def test_my_brand_is_private_and_reset_does_not_change_an_existing_brief(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        lead = User.objects.create_user("lead")
+        second = User.objects.create_user("second")
+        self.client.force_login(lead)
+        style = {
+            "version": 1,
+            "name": "East dock amber",
+            "accent": "#ad6000",
+            "logo": "",
+            "background": "",
+        }
+        upload = SimpleUploadedFile(
+            "amber.brief-style.json",
+            json.dumps(style).encode(),
+            content_type="application/json",
+        )
+        self.assertRedirects(self.client.post("/brand/", {"style": upload}), "/brand/")
+        self.assertContains(self.client.get("/studio/?new=1"), "East dock amber")
+        project = {
+            "version": 1,
+            "title": "Old brief",
+            "style": style,
+            "scenes": [{"title": "A"}],
+        }
+        saved = self.client.post(
+            "/revisions/", project, content_type="application/json"
+        ).json()["url"]
+        self.client.force_login(second)
+        self.assertNotContains(self.client.get("/brand/"), "East dock amber")
+        self.assertNotContains(self.client.get("/studio/"), "East dock amber")
+        self.client.force_login(lead)
+        self.client.post("/brand/", {"remove": "1"})
+        self.assertNotContains(self.client.get("/studio/"), "East dock amber")
+        self.assertEqual(self.client.get(saved).json()["style"], style)
+
     def test_owner_controls_enrollment_and_disable_takes_effect(self):
         owner = User.objects.create_user("owner", is_staff=True)
         self.assertRedirects(self.client.get("/"), "/login/?next=/")
@@ -59,6 +96,12 @@ class Movies(TestCase):
                 "lavfi",
                 "-i",
                 "color=c=blue:s=128x72:d=1",
+                "-i",
+                "example/opening.mp3",
+                "-t",
+                "1",
+                "-c:a",
+                "aac",
                 "-threads",
                 "1",
                 str(self.path),
@@ -125,6 +168,10 @@ class Movies(TestCase):
         self.assertEqual(
             self.client.get(video, HTTP_RANGE="bytes=800000-").status_code, 416
         )
+        head = self.client.head(document)
+        self.assertEqual(head.status_code, 200)
+        self.assertEqual(int(head["Content-Length"]), len(self.doc.read_bytes()))
+        self.assertIsNone(getattr(head, "file_to_stream", None))
         self.assertEqual(self.client.get(document).status_code, 200)
         self.assertEqual(self.client.get(poster).status_code, 200)
         self.client.force_login(self.other)
@@ -200,3 +247,32 @@ class Movies(TestCase):
         self.assertNotContains(self.client.get("/revisions/"), "Updated close")
         for route in [first, second, story]:
             self.assertEqual(self.client.get(route).status_code, 404)
+
+    def test_scene_draft_reuses_recorded_audio_and_an_exhibit_by_request(self):
+        import base64
+        import io
+        import wave
+
+        watch, _, _, _ = self.links()
+        endpoint = watch.replace("watch", "scenes")
+        self.assertEqual(self.client.get(endpoint).status_code, 405)
+        self.client.post(
+            watch, {"at": 0.4, "action": "add", "text": "Review this shot"}
+        )
+        draft = self.client.post(endpoint).json()
+        scene = draft["scenes"][0]
+        self.assertEqual(scene["layout"], "image")
+        self.assertTrue(scene["image"].startswith("data:image/jpeg;base64,"))
+        self.assertEqual(scene["notes"][0]["text"], "Review this shot")
+        self.assertEqual(scene["audio"]["text"], scene["say"])
+        with wave.open(
+            io.BytesIO(base64.b64decode(scene["audio"]["data"].split(",")[1]))
+        ) as sound:
+            self.assertAlmostEqual(
+                sound.getnframes() / sound.getframerate(), 1.0, places=2
+            )
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(endpoint).status_code, 404)
+        self.client.force_login(self.owner)
+        self.path.write_bytes(b"file replaced")
+        self.assertEqual(self.client.post(endpoint).status_code, 404)

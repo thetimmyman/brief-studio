@@ -1,0 +1,12 @@
+<section class="files">
+<h2>Files for this cut</h2>
+<div class="filelist deliveries">
+{% for key,parts in downloads.items %}
+<div class="document"><a href="{% url 'deliver' production.pk key %}"><span>{{ parts.2 }}</span>{{ parts.1 }} <b aria-hidden="true">↓</b></a></div>
+{% endfor %}
+</div>
+{% if prior %}<details><summary>Earlier source snapshots</summary>
+{% for saved in prior %}<p><a class="edit" href="{% url 'deliver' saved.pk 'packet' %}">{{ saved.created|date:"M j, Y · H:i:s" }} UTC · Download production ZIP</a></p>{% endfor %}
+</details>{% endif %}
+<small>These files reflect the saved cut. Choose Edit with notes to bring later feedback into a new draft.</small>
+</section>

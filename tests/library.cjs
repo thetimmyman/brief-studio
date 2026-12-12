@@ -45,6 +45,31 @@ async function desktop(page, name, width = 1440, height = 960) {
     await password(p, pass);
     assert(!fs.existsSync(setup));
     await desktop(p, "empty-library");
+    const style = { version: 1, name: "Example team", accent: "#057763", logo: "", background: "" };
+    await p.click("summary");
+    await p.click('a[href="/brand/"]');
+    await p
+      .locator("#style")
+      .setInputFiles({ name: "demo.brief-style.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(style)) });
+    await p.getByText("Save as default").click();
+    await p.getByText("New branded brief").click();
+    assert(await p.isChecked("#useProfile"));
+    await p.fill("#projectName", "New branded brief");
+    await p.click("#apply");
+    assert.equal(await p.locator("#brandKit").getAttribute("title"), style.name);
+    await p.click("#keep");
+    await p.waitForFunction(() => document.querySelector("#state").textContent === "Saved to library");
+    await p.click("#new");
+    await p.uncheck("#useProfile");
+    await p.fill("#projectName", "New neutral brief");
+    await p.click("#apply");
+    assert.equal(await p.locator("#brandKit").textContent(), "Brand");
+    await p.click("#brandKit");
+    await p.click("#applyProfile");
+    await p.waitForFunction(() => document.getElementById("brandKit").textContent.includes("✓"));
+    await p.click("#keep");
+    await p.waitForFunction(() => document.querySelector("#state").textContent === "Saved to library");
+    await p.click("#libraryHome");
     await p.locator(".heading a").click();
     await p.locator("#id_video").setInputFiles(movie);
     await p.fill("#id_title", "Weekly operations update");
@@ -78,10 +103,80 @@ async function desktop(page, name, width = 1440, height = 960) {
     await p.waitForFunction(() => document.getElementById("state").textContent === "Saved to library");
     await p.click("#libraryHome");
     await p.click('a[href="/revisions/"]');
-    await p.click(".version");
+    await p.locator(".version").first().click();
     await p.waitForFunction(() => document.getElementById("title").value === "Different for the new revision");
     await desktop(p, "connected-editor", 1500, 930);
     await p.click("#libraryHome");
+    // A single spoken scene exercises actual browser encoding without a long render.
+    await p.goto(new URL("/studio/", watch).href);
+    await p.waitForSelector("#outline button");
+    const original = await p.evaluate(() => {
+      const brief = JSON.parse(document.getElementById("example").textContent);
+      brief.scenes = brief.scenes.slice(0, 1);
+      brief.title = "Single scene pilot";
+      return brief;
+    });
+    await p
+      .locator("#file")
+      .setInputFiles({ name: "demo.brief.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(original)) });
+    await p.waitForFunction(() => document.querySelectorAll("#outline button").length === 1);
+    await p.click("#export");
+    assert.equal(await p.locator("#libraryCut").count(), 1);
+    await p.click("#libraryCut");
+    await p.waitForSelector("#openCut", { timeout: 60000 });
+    await p.click("#openCut");
+    await p.waitForSelector("video");
+    assert.equal(await p.locator("h1").textContent(), original.title);
+    const output = p.url();
+    const companion = await p.locator(".deliveries a").evaluateAll((links) => links.map((a) => a.href));
+    assert(companion.length >= 6);
+    const kit = path.join(process.argv[2], "sample-production.zip");
+    for (const url of companion) {
+      const download = await p.request.get(url);
+      assert.equal(download.status(), 200);
+      assert.match(download.headers()["content-disposition"], /attachment/);
+      assert((await download.body()).length > 10);
+      if (url.endsWith("/packet/")) fs.writeFileSync(kit, await download.body());
+      await download.dispose();
+    }
+    await p.goto(new URL("/add/", output).href);
+    assert.equal(await p.locator("#packet").count(), 1);
+    await p.locator("#packet").setInputFiles(kit);
+    await p.click("#bring");
+    await p.waitForSelector("video");
+    assert.equal(p.url(), output);
+    await p.fill("#note", "Move the deadline");
+    await p.click(".noteform button");
+    await p.waitForSelector(".note");
+    await desktop(p, "delivered", 1320, 900);
+    await p.click("#editCut");
+    await p.waitForFunction(() => document.querySelectorAll("#outline button").length === 1);
+    assert.equal(await p.locator("#say").inputValue(), original.scenes[0].say);
+    assert.match(await p.locator("#voiceState").innerText(), /Ready/);
+    await p.click("#review");
+    assert.match(await p.locator("#panel").innerText(), /Move the deadline/);
+    await p.keyboard.press("Escape");
+    await p.fill("#title", "A revised decision");
+    await p.click("#keep");
+    await p.waitForFunction(() => document.getElementById("state").textContent === "Saved to library");
+    await p.click("#libraryHome");
+    await p.click('a[href="/revisions/"]');
+    await p.locator(".version").first().click();
+    await p.waitForFunction(() => document.getElementById("title").value === "A revised decision");
+    await p.click("#export");
+    assert.match(await p.locator("#libraryCut").innerText(), /Save next cut/);
+    await p.click("#libraryCut");
+    await p.waitForSelector("#openCut", { timeout: 60000 });
+    await p.click("#openCut");
+    await p.waitForSelector("video");
+    assert.notEqual(output, p.url());
+    const second = p.url();
+    assert.equal(await p.locator(".switch a").count(), 3);
+    await p.locator(".switch a").first().click();
+    assert.equal(p.url(), output);
+    await p.click(".back");
+    await p.getByText(original.title, { exact: true }).click();
+    assert.equal(p.url(), second);
     await p.click("summary");
     await p.click('a[href="/accounts/"]');
     await p.fill("#id_username", "colleague");
@@ -97,6 +192,7 @@ async function desktop(page, name, width = 1440, height = 960) {
     assert.equal(await member.locator(".card").count(), 0);
     assert.equal((await member.request.get(watch)).status(), 404);
     assert.equal((await member.request.get(direct)).status(), 404);
+    for (const url of [output, ...companion]) assert.equal((await member.request.get(url)).status(), 404);
     await desktop(p, "sample-accounts", 1200, 860);
     p.once("dialog", (d) => d.accept());
     await p.getByRole("button", { name: "Disable" }).click();
@@ -112,7 +208,7 @@ async function desktop(page, name, width = 1440, height = 960) {
     await p.click('button[type="submit"]');
     await p.waitForSelector(".card");
     assert.deepEqual(errors, []);
-    console.log("First login, upload, playback, notes, revisions, member isolation, disable and login passed.");
+    console.log("Login, upload, playback, notes, revisions, ZIP import, two linked cuts and separate accounts passed.");
   } finally {
     await browser.close();
   }

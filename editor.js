@@ -1,5 +1,6 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
+const profileBrand = $("profileStyle") ? Project.style(JSON.parse($("profileStyle").textContent)) : null;
 const example = () => Project.read(JSON.parse($("example").textContent));
 const current = () => project.scenes[index];
 const num = (n) => String(n).padStart(2, "0");
@@ -9,7 +10,8 @@ const name = () =>
     .replace(/[^\p{L}\p{N} _-]+/gu, "")
     .trim()
     .slice(0, 70) || "Brief";
-const esc = (str) => String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const esc = (str) =>
+  String(str).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const uid = () => "s" + crypto.randomUUID().slice(0, 8);
 let project = example(),
   index = 0,
@@ -150,7 +152,12 @@ function draw(at) {
   Stage.draw($("stage"), spec, clock, at);
   $("seek").value = Number.isFinite(at) ? at : 0;
   $("time").textContent =
-    stamp(+$("seek").value) + "." + Math.floor((+$("seek").value % 1) * 10) + " / " + (clock.estimated ? "~" : "") + stamp(clock.dur);
+    stamp(+$("seek").value) +
+    "." +
+    Math.floor((+$("seek").value % 1) * 10) +
+    " / " +
+    (clock.estimated ? "~" : "") +
+    stamp(clock.dur);
 }
 function refresh(continuing = false) {
   if (!continuing) stop();
@@ -263,6 +270,11 @@ function settings(fresh) {
     (fresh
       ? '<label>Outline<select id="template"><option value="cover,metric,steps,chart,decision">Pilot decision</option><option value="cover,chart,metric,decision">Performance update</option><option value="cover,image,steps,decision">Project walkthrough</option><option value="cover">Blank</option></select></label>'
       : "") +
+      (fresh && profileBrand
+        ? '<label class="note"><input id="useProfile" type="checkbox" checked>Use ' +
+          esc(profileBrand.name) +
+          " from my profile</label>"
+        : "") +
       '<label>Project name<input id="projectName" value="' +
       v("title") +
       '"></label><label>Audience<input id="audience" value="' +
@@ -296,6 +308,7 @@ function settings(fresh) {
       if (!allowReplace()) return;
       const scenes = $("template").value.split(",").map(blank);
       scenes[0].title = values.title;
+      if ($("useProfile")?.checked) values.style = profileBrand;
       replace(Project.read({ ...values, version: 1, theme: project.theme, scenes }), true);
     } else {
       Object.assign(project, values);
@@ -440,7 +453,8 @@ on("record", async () => {
   }
   if (!current().say.trim()) throw Error("Write your narration first.");
   stop();
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw Error("Microphone unavailable. Import an audio file instead.");
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
+    throw Error("Microphone unavailable. Import an audio file instead.");
   const s = current(),
     text = s.say;
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -597,6 +611,7 @@ function writing(reviewer) {
         ),
       );
       if (p.style || p.scenes.some((s) => s.image || s.audio || s.notes.length)) throw Error("Paste a text-only draft.");
+      if (profileBrand) p.style = Project.style(profileBrand);
       if (allowReplace()) replace(p, true);
     });
 }
@@ -670,9 +685,13 @@ function exportsPanel() {
         download(
           file,
           name() +
-            { viewer: " review.html", slides: ".pptx", movie: " " + movie?.codec + ".mp4", packet: " review.zip", cut: " production.zip" }[
-              id
-            ],
+            {
+              viewer: " review.html",
+              slides: ".pptx",
+              movie: " " + movie?.codec + ".mp4",
+              packet: " review.zip",
+              cut: " production.zip",
+            }[id],
         );
         notice(
           movie
@@ -709,6 +728,7 @@ on("brandKit", () => {
   show(
     "Project brand",
     "<p>Use a light logo on a dark background. Images are stored in the project. Keep company styles internal.</p>" +
+      (profileBrand ? '<button id="applyProfile">Use ' + esc(profileBrand.name) + " from my profile</button> " : "") +
       '<button id="getStyle">Open a saved style</button>' +
       '<label>Style name<input id="styleName" value="' +
       esc(b?.name || "My team") +
@@ -721,6 +741,7 @@ on("brandKit", () => {
       "<small>Leave a file blank to keep its current image. Reset removes the custom style.</small>" +
       '<div class="tools"><button id="useBrand" class="primary">Apply</button><button id="saveBrand">Save style</button><button id="unbrand">Reset</button></div>',
   );
+  if (profileBrand) on("applyProfile", () => applyStyle(profileBrand));
   picker("getStyle", "styleFile", async (f) => applyStyle(JSON.parse(await f.text())));
   async function style() {
     const file = async (id, old) => {

@@ -9,6 +9,7 @@ from django.views.decorators.http import require_safe
 
 from .importing import fingerprint
 from .models import Attachment, Cut, Film
+from .productions import PARTS
 
 
 @login_required
@@ -54,8 +55,18 @@ def watch(request, pk):
         else:
             return HttpResponse(status=400)
         return redirect(request.path + "?notes=1")
+    versions = list(cut.productions.all())
     return render(
-        request, "watch.html", {"cut": cut, "film": cut.film, "notes": cut.notes.all()}
+        request,
+        "watch.html",
+        {
+            "cut": cut,
+            "film": cut.film,
+            "notes": cut.notes.all(),
+            "production": versions[0] if versions else None,
+            "prior": versions[1:],
+            "downloads": PARTS,
+        },
     )
 
 

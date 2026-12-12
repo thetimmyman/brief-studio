@@ -12,6 +12,11 @@ class Film(models.Model):
     collection = models.CharField(max_length=90, blank=True)
     date = models.DateField()
 
+    @property
+    def cover(self):
+        cuts = list(self.cuts.all())
+        return cuts[-1] if self.key.startswith("studio-") else cuts[0]
+
     class Meta:
         ordering = ["-date", "title"]
         constraints = [
@@ -89,9 +94,38 @@ class Revision(models.Model):
     id = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     title = models.CharField(max_length=250)
+    production = models.ForeignKey(
+        "Production", on_delete=models.SET_NULL, null=True, blank=True
+    )
     project = models.JSONField()
     scenes = models.PositiveSmallIntegerField()
     created = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created"]
+
+
+class Production(models.Model):
+    """An immutable production archive for a specific rendered cut."""
+
+    id = models.UUIDField(default=uuid.uuid4, primary_key=True, editable=False)
+    cut = models.ForeignKey(Cut, related_name="productions", on_delete=models.CASCADE)
+    path = models.TextField()
+    fingerprint = models.CharField(max_length=160)
+    project_hash = models.CharField(max_length=64)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["cut", "project_hash"], name="unique_production_source"
+            )
+        ]
+
+
+class BrandProfile(models.Model):
+    owner = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, primary_key=True
+    )
+    style = models.JSONField()

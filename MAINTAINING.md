@@ -46,6 +46,8 @@ Django supplies authentication, sessions, form validation, CSRF checks, template
 
 * library/importing.py indexes movie files, validates timing and builds cover frames. library/uploads.py stores browser uploads under random names.
 * library/views.py serves authenticated playback, including byte ranges, thumbnails, companion files and per-cut notes.
+* library/productions.py validates Studio packets with the same timeline and PowerPoint checks as the finishing tool. library/scenes.py samples source clips on request. Keep these files outside the portable ZIP.
+* library/branding.py handles account styles. Use python studio.py set_brand /path/to/team.brief-style.json --user owner to seed an empty profile. The command refuses to overwrite a different default.
 * library/accounts.py owns setup, enrollment and access changes. No account is created from an anonymous web request.
 * library/editor.py and library/assets/bridge.js connect the bundled editor to immutable saved revisions. The portable build omits the bridge and blocks connections.
 

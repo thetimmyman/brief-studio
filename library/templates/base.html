@@ -19,6 +19,7 @@
     <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>
     <div class="menu">
       <strong>{{ user.username }}</strong>
+      <a href="/brand/">My brand</a>
       {% if user.is_staff %}<a href="/accounts/">Manage accounts</a>{% endif %}
       <a href="/password/">Change password</a>
       <form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>

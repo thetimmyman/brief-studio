@@ -878,3 +878,57 @@ video {
     transition: none !important;
   }
 }
+
+.draft-options {
+  display: flex;
+  align-self: flex-end;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+@media (max-width: 430px) {
+  .draft-options .button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+}
+.brand-preview {
+  aspect-ratio: 16/9;
+  background: var(--navy);
+  padding: 5%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  border-radius: 8px;
+  isolation: isolate;
+}
+.brand-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+}
+.brand-symbol {
+  max-width: 42%;
+  max-height: 12%;
+  object-fit: contain;
+}
+.brand-preview strong {
+  margin-top: auto;
+  margin-bottom: 8%;
+  font-size: clamp(22px, 3vw, 34px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+.sheet > .inline {
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+.sheet h2 + p {
+  margin-top: 8px;
+  color: var(--muted);
+}

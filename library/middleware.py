@@ -9,6 +9,9 @@ class PrivateResponse:
     def __call__(self, request):
         request.get_host()
         response = self.get_response(request)
+        if request.method == "HEAD" and response.streaming:
+            # A WSGI file wrapper can otherwise send the attachment after a HEAD request.
+            response.streaming_content = ()
         add_never_cache_headers(response)
         response["X-Brief-Studio"] = settings.INSTANCE_ID
         response["Cross-Origin-Resource-Policy"] = "same-origin"

@@ -9,9 +9,12 @@ from django.http import Http404, HttpResponse, JsonResponse
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils.html import json_script
 from django.views.decorators.http import require_safe
 
+from .branding import for_user
 from .models import Attachment, Revision
+from .productions import owned
 from .views import original, owned_cut
 
 
@@ -22,6 +25,11 @@ def editor(request):
         encoding="utf-8"
     )
     token = get_token(request)
+    style = for_user(request.user)
+    if style:
+        template = template.replace(
+            "<body>", "<body>" + json_script(style, "profileStyle"), 1
+        )
     nonce = secrets.token_urlsafe(24)
     html = (
         template.replace("connect-src 'none'", "connect-src 'self'", 1)
@@ -66,8 +74,19 @@ def revisions(request):
             json.dumps(p, allow_nan=False)
         except (ValueError, TypeError, RecursionError):
             return HttpResponse(status=400)
+        import uuid
+
+        try:
+            parent = request.headers.get("X-Parent-Production")
+            production = owned(request.user, uuid.UUID(parent)) if parent else None
+        except ValueError as exc:
+            raise Http404 from exc
         revision = Revision.objects.create(
-            owner=request.user, title=p["title"], scenes=len(p["scenes"]), project=p
+            production=production,
+            owner=request.user,
+            title=p["title"],
+            scenes=len(p["scenes"]),
+            project=p,
         )
         return JsonResponse(
             {"url": reverse("revision", args=[revision.pk])}, status=201
@@ -78,7 +97,11 @@ def revisions(request):
 
 @login_required
 def revision(request, pk):
-    return JsonResponse(get_object_or_404(Revision, pk=pk, owner=request.user).project)
+    saved = get_object_or_404(Revision, pk=pk, owner=request.user)
+    response = JsonResponse(saved.project)
+    if saved.production_id:
+        response["X-Parent-Production"] = str(saved.production_id)
+    return response
 
 
 @login_required
@@ -92,7 +115,10 @@ def source(request, pk):
 
 @login_required
 def script(request, pk):
-    cut = owned_cut(request, pk)
+    return JsonResponse(script_project(owned_cut(request, pk)))
+
+
+def script_project(cut):
     if not cut.chapters or len(cut.chapters) > 60:
         raise Http404
     notes = list(cut.notes.all())
@@ -124,6 +150,4 @@ def script(request, pk):
                 "source": f"{cut.film.title} / {cut.label} / {chapter['time']}",
             }
         )
-    return JsonResponse(
-        {"version": 1, "title": cut.film.title, "theme": "Harbor", "scenes": scenes}
-    )
+    return {"version": 1, "title": cut.film.title, "theme": "Harbor", "scenes": scenes}
