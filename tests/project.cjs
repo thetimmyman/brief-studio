@@ -45,3 +45,12 @@ test("a manual cue sheet must match the lines, fall inside the recording and run
   assert.deepEqual(studio.cues(s, [0.1, 4]), [0.1, 4]);
   for (const marks of [[0], [2, 1], [0, 8], [0, NaN], [-1, 4]]) assert.throws(() => studio.cues(s, marks), /cue/);
 });
+test("large chart labels are grouped without changing values or rounding small decimals", () => {
+  const pairs = studio.series("Week A,15000\nWeek B,2500");
+  assert.equal(studio.chartFormat(pairs), "#,##0");
+  assert.equal(studio.chartValue(pairs[0][1]), "15,000");
+  assert.equal(pairs[0][1], 15000);
+  assert.equal(studio.chartValue(1234.56789), "1,234.56789");
+  assert.equal(studio.chartValue(0.00000001), "0.00000001");
+  assert.equal(studio.chartFormat(studio.series("A,1000.5\nB,0.00000001")), "#,##0.########");
+});

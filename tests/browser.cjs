@@ -5,7 +5,10 @@ const assert = require("node:assert/strict"),
 const folder = path.resolve("dist/proof");
 fs.mkdirSync(folder, { recursive: true });
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined, args: ["--disable-dev-shm-usage"] });
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM || undefined,
+    args: ["--disable-dev-shm-usage"],
+  });
   try {
     const p = await browser.newPage({ viewport: { width: 1440, height: 960 }, acceptDownloads: true });
     p.setDefaultTimeout(6000);
@@ -31,6 +34,70 @@ fs.mkdirSync(folder, { recursive: true });
     await p.waitForSelector("#outline button");
     await p.screenshot({ path: folder + "/editor.png", fullPage: true });
     assert.equal(await p.locator("#outline button").count(), 5);
+    await click("review");
+    await p.fill("#feedback", "Keep this draft note.");
+    await p.focus("#readThrough");
+    await p.keyboard.press("Enter");
+    assert.equal(await p.locator(".readScene").count(), 5);
+    await p.locator(".readScene summary").nth(1).click();
+    assert.match(await p.locator(".readScene").nth(1).innerText(), /Example gate log/);
+    await click("readBack");
+    assert.equal(await p.inputValue("#feedback"), "Keep this draft note.");
+    await p.fill("#feedback", "");
+    await click("readThrough");
+    await click("readEdit1");
+    assert.equal(await p.inputValue("#say"), project.scenes[1].say);
+    assert.equal(await p.evaluate(() => document.activeElement.id), "say");
+    await p.fill("#source", "Station log. About 38 minutes. Stop below 97%.");
+    await p.fill("#say", "It took 38 minutes. Stop at 97%.");
+    await click("review");
+    await save("notesFile", "reading.md");
+    assert.match(fs.readFileSync(path.join(folder, "reading.md"), "utf8"), /about 38/i);
+    await click("readThrough");
+    await click("readFilter");
+    assert.equal(await p.locator(".readScene:visible").count(), 1);
+    assert.match(await p.innerText("#reading"), /threshold/i);
+    assert.match(await p.innerText("#reading"), /about 38/i);
+    for (const width of [1300, 390]) {
+      await p.setViewportSize({ width, height: 840 });
+      assert(await p.locator("#modal").evaluate((d) => d.scrollWidth <= d.clientWidth + 1));
+      await p.screenshot({ path: folder + "/reading" + width + ".png" });
+    }
+    await p.setViewportSize({ width: 1440, height: 960 });
+    await click("readFilter");
+    await click("readEdit1");
+    await p.fill("#source", project.scenes[1].source);
+    await p.fill("#say", project.scenes[1].say);
+    await click("review");
+    await click("readThrough");
+    assert.equal(await p.locator(".readScene .warning").count(), 0);
+    await click("readEdit0");
+    // Keep the complete qualifier and the decision conditions on the slide.
+    await click("review");
+    await click("readThrough");
+    await click("readEdit1");
+    await p.fill("#value", "about 125,000");
+    await click("review");
+    assert.doesNotMatch(await p.innerText("#panel"), /shorten key figure/i);
+    await p.keyboard.press("Escape");
+    await p.screenshot({ path: folder + "/estimate.png" });
+    await p.fill("#value", "an impossibly long and unsupported key figure");
+    await click("review");
+    assert.match(await p.innerText("#panel"), /shorten key figure/i);
+    await p.keyboard.press("Escape");
+    await p.fill("#value", project.scenes[1].value);
+    await click("review");
+    await click("readThrough");
+    await click("readEdit4");
+    await p.fill("#body", "Test at the east dock\nKeep the current staffing level\nReport after the trial");
+    await click("review");
+    assert.doesNotMatch(await p.innerText("#panel"), /at most two decision lines|shorten decision/i);
+    await p.keyboard.press("Escape");
+    await p.screenshot({ path: folder + "/conditions.png" });
+    await p.fill("#body", project.scenes[4].body);
+    await click("review");
+    await click("readThrough");
+    await click("readEdit0");
     await click("review");
     await click("compare");
     const inputs = ["Leader", "Partner"].map((id, i) => ({
@@ -161,7 +228,9 @@ fs.mkdirSync(folder, { recursive: true });
     await p.locator("#audioFile").setInputFiles("example/opening.mp3");
     await p.waitForFunction(() => document.querySelector("#voiceHint").textContent.includes("estimated"));
     await save("save", "import.json");
-    assert.ok(JSON.parse(fs.readFileSync(folder + "/import.json")).scenes[0].audio.data.startsWith("data:audio/wav;base64,"));
+    assert.ok(
+      JSON.parse(fs.readFileSync(folder + "/import.json")).scenes[0].audio.data.startsWith("data:audio/wav;base64,"),
+    );
     await p.locator("#outline button").nth(3).click();
     for (const width of [390, 960, 1440]) {
       await p.setViewportSize({ width, height: 840 });

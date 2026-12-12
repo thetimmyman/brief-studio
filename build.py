@@ -36,6 +36,7 @@ def bundle():
         "node_modules/mp4-muxer/build/mp4-muxer.js",
         "project.js",
         "layout.js",
+        "evidence.js",
         "outputs.js",
         "video.js",
         "feedback.js",

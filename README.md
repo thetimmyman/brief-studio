@@ -15,7 +15,7 @@ Create a leadership brief, editable PowerPoint and narrated video from the same 
 1. Play the fictional dock scheduling example. Try changing the headline on the decision slide.
 2. Choose **Export → PowerPoint**. The slide titles, speaker notes and chart data are editable. PowerPoint changes stay in that file.
 3. Choose **New** to start your own brief. Set the audience and decision, then add a scene for each supporting point. Record or import the narration.
-4. Save your project. Use **Review** to find missing voice recordings, long copy, open notes and missing sources. Check the claims yourself.
+4. Save your project. Use **Review** to find missing voice recordings, long copy, open notes and missing sources. Use **Read through** to read the argument aloud, check the screen text against the cited source and jump to an edit. Verify the claims yourself.
 5. Export a printable brief, a deck, an MP4 or an offline review copy. Use **Production ZIP for v2** for local finishing and version history.
 
 The sample uses a generated illustration, fictional numbers and synthetic voice. No API key, subscription or cloud account is required. The portable editor only prepares prompts for you to copy. The library can also connect to explicitly configured tools.

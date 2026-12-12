@@ -56,3 +56,30 @@ with wave.open(sys.argv[1],"wb") as w:
             self.assertEqual(len((d / "calls").read_text().splitlines()), 4)
             self.assertEqual(q["scenes"][0], p["scenes"][0])
             self.assertEqual(q["scenes"][1]["audio"]["text"], p["scenes"][1]["say"])
+
+
+class Currency(unittest.TestCase):
+    def test_english_currency_in_the_spoken_copy_only(self):
+        from voice import speech_line
+
+        for original, expected in [
+            ("About $61,000.", "About 61,000 dollars."),
+            ("€1 or £2?", "1 euro or 2 pounds?"),
+            (
+                "$0.05, $1.01 and $45.50",
+                "5 cents, 1 dollar and 1 cent and 45 dollars and 50 cents",
+            ),
+            ("A £1.10 charge", "A 1 pound and 10 pence charge"),
+            ("$1.2 million in June", "1.2 million dollars in June"),
+            ("$4k or $3.7M", "4 thousand dollars or 3.7 million dollars"),
+            ("€1.20 per unit", "1 euro and 20 cents per unit"),
+            ("-$85 at 6.2%", "minus 85 dollars at 6.2%"),
+            ("$55.00 plus $1", "55 dollars plus 1 dollar"),
+            ("USD 2.7 and CAD 3.00", "USD 2.7 and CAD 3.00"),
+            ("$1,5 or €5.420,90", "$1,5 or €5.420,90"),
+            ("$7.555 and C$220", "$7.555 and C$220"),
+            ("£1.2m. $15.", "1.2 million pounds. 15 dollars."),
+            ("$12-$15", "12 dollars to 15 dollars"),
+        ]:
+            with self.subTest(original):
+                self.assertEqual(speech_line(original), expected)

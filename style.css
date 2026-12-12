@@ -482,3 +482,43 @@ summary {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+dialog:has(#reading) {
+  width: min(710px, 95vw);
+}
+#reading {
+  overflow-wrap: anywhere;
+}
+.readLead {
+  color: var(--muted);
+}
+.readScene {
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.readScene .hint {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.readScene p {
+  white-space: pre-wrap;
+}
+.readScene .spoken {
+  font-size: 17px;
+  line-height: 1.55;
+}
+.readScene .warning {
+  background: #fff6e8;
+  padding: 8px 12px;
+  border-left: 3px solid #c88529;
+}
+.readScene summary {
+  color: var(--brand);
+  font-weight: 600;
+}
+.readScene details[open] {
+  padding: 12px;
+  background: #f3f5f8;
+  border-radius: 7px;
+}

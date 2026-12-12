@@ -82,6 +82,12 @@ const Project = (() => {
       throw Error("Use 2 to 4 chart rows, each with a label, comma and nonnegative number. Include at least one positive value.");
     return pairs.map(([k, n]) => [k, Number(n)]);
   }
+  // Chart rows allow a maximum of ten characters including zero and the decimal point.
+  const chartValue = new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 }).format;
+  function chartFormat(pairs) {
+    if (!pairs.some(([, value]) => value >= 1000)) return "General";
+    return pairs.every(([, value]) => Number.isInteger(value)) ? "#,##0" : "#,##0.########";
+  }
   function timeline(p, strict = false) {
     let frame = 0;
     const scenes = p.scenes.map((s) => {
@@ -116,6 +122,6 @@ const Project = (() => {
   function script(p) {
     return { title: p.title, scenes: p.scenes.map((s) => ({ id: s.id, beats: lines(s.say).map((say) => ({ say, gap: 0.38 })) })) };
   }
-  return { cues, style, timeline, series, script, read, voice, lines, layouts, themes };
+  return { cues, style, timeline, series, chartValue, chartFormat, script, read, voice, lines, layouts, themes };
 })();
 if (typeof module !== "undefined") module.exports = Project;

@@ -55,20 +55,61 @@ const Stage = (() => {
     if (p.style?.background) items.push({ image: p.style.background, x: 0, y: 0, w: 1280, h: 720, backdrop: true });
     if (p.style?.logo) items.push({ image: p.style.logo, x: 74, y: 34, w: 314, h: 48, logo: true });
     const brandLeft = p.style?.logo ? 410 : 74;
-    text("Brand", p.brand.toUpperCase(), brandLeft, 48, (split ? 630 : 1206) - brandLeft, 32, 20, true, p.style ? fg : accent);
+    text(
+      "Brand",
+      p.brand.toUpperCase(),
+      brandLeft,
+      48,
+      (split ? 630 : 1206) - brandLeft,
+      32,
+      20,
+      true,
+      p.style ? fg : accent,
+    );
     if (s.layout === "cover") {
       if (split) items.push({ image: s.image, x: 650, y: 0, w: 630, h: 720, cover: true });
       text("Title", s.title, 70, 177, split ? 548 : 1130, 270, 72, true, fg, 0, 0.05);
       text("Subtitle", s.body, 74, 485, split ? 540 : 1100, 152, 32, false, accent, 0, 0.38);
     } else if (s.layout === "decision") {
       text("Title", s.title, 70, 145, 1128, 182, 72, true, fg);
-      body.forEach((t, i) => text("Decision line", t, 74, 365 + i * 122, 1100, 106, 36, false, i ? fg : accent, i, 0.18));
-      if (body.length > 2) issues.push("Use at most two decision lines.");
+      const compact = body.length === 3;
+      body.forEach((t, i) =>
+        text(
+          "Decision line",
+          t,
+          74,
+          compact ? 343 + i * 103 : 365 + i * 122,
+          1100,
+          compact ? 88 : 106,
+          compact ? 32 : 36,
+          false,
+          i ? fg : accent,
+          i,
+          0.18,
+        ),
+      );
+      if (body.length > 3) issues.push("Use at most three decision lines.");
     } else {
       text("Title", s.title, 72, 106, 1136, 65, 48, true);
       if (s.layout === "metric") {
         if (!s.value.trim()) issues.push("Add a key figure.");
-        text("Key figure", s.value, 64, 199, 1150, 212, 168, true, accent, 0, 0.22);
+        // Keep the qualifier attached, with a floor so longer sentences still fail review.
+        measure.font = font(168, true);
+        const width = measure.measureText(s.value).width;
+        const size = Math.max(112, Math.min(168, Math.floor((168 * 1150 * 0.95) / Math.max(1, width))));
+        text(
+          "Key figure",
+          s.value,
+          64,
+          199 + (168 - size) * 0.56,
+          1150,
+          size === 168 ? 212 : Math.ceil(size * 1.17) + 6,
+          size,
+          true,
+          accent,
+          0,
+          0.22,
+        );
         text("Meaning", body[0], 74, 432, 1110, 98, 40, true, fg, 0, 0.42);
         text("Context", body.slice(1).join("\n"), 74, 548, 1100, 104, 32, false, fg, 1, 0.18);
       }
@@ -92,7 +133,9 @@ const Stage = (() => {
           if (
             pairs.some(
               ([k, v]) =>
-                wrap(k, 311, 28, true).length > 1 || measure.measureText(k).width > 304 || measure.measureText(String(v)).width > 140,
+                wrap(k, 311, 28, true).length > 1 ||
+                measure.measureText(k).width > 304 ||
+                measure.measureText(Project.chartValue(v)).width > 140,
             )
           )
             issues.push("Shorten chart labels or rescale values.");
@@ -106,7 +149,8 @@ const Stage = (() => {
     if (!s.title.trim()) issues.push("Add a headline.");
     if (!s.body.trim()) issues.push("Add supporting text.");
     if (s.title.trim().endsWith(".")) issues.push("Remove the final period from the headline.");
-    if (s.image && !["cover", "image"].includes(s.layout)) issues.push("Remove the unused picture or select Cover or Exhibit.");
+    if (s.image && !["cover", "image"].includes(s.layout))
+      issues.push("Remove the unused picture or select Cover or Exhibit.");
     return { items, issues, bg, fg, accent: highlight };
   }
   function placement(item, img, zoom = 1) {
@@ -162,7 +206,7 @@ const Stage = (() => {
           ctx.fillStyle = i === o.pairs.length - 1 ? o.accent : "#849bb4";
           ctx.fillRect(o.x + 324, y - dy * 0.25, w, dy * 0.5);
           ctx.fillStyle = o.fg;
-          ctx.fillText(String(value), o.x + 343 + w, y);
+          ctx.fillText(Project.chartValue(value), o.x + 343 + w, y);
         });
       } else {
         const a = o.role === "Brand" ? 1 : progress(o.beat, o.delay);
@@ -172,7 +216,8 @@ const Stage = (() => {
         ctx.font = font(o.size, o.bold);
         ctx.textBaseline = "alphabetic";
         o.rows.forEach((r, i) => {
-          if (o.role === "Key figure" && a < 1) r = r.replace(/^(\D*)(\d+)(?=\s|%|$)/, (_, prefix, n) => prefix + Math.round(n * E.out(a)));
+          if (o.role === "Key figure" && a < 1)
+            r = r.replace(/^(\D*)(\d+)(?=\s|%|$)/, (_, prefix, n) => prefix + Math.round(n * E.out(a)));
           ctx.fillText(r, o.x, o.y + o.size * 0.91 + i * o.line);
         });
       }

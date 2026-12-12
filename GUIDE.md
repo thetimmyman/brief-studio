@@ -1,4 +1,4 @@
-# Brief Studio 1.2
+# Brief Studio 1.3
 
 Start with **Brief Studio.html** in a current desktop Chrome or Edge browser. Use **New** for a clean project. The sample has five fictional scenes. It includes an AI-generated cover illustration and local synthetic speech.
 
@@ -28,6 +28,18 @@ Choose Cover, Key figure, Sequence, Bar chart, Exhibit or Decision. A chart take
 
 Use **Review → Compare drafts** with two saved projects based on the same evidence. The comparison shows the slide text and script in a common theme, shuffles the files and hides their names until you vote. Images and sound are omitted. A scorecard contains only the chosen files’ order and your votes. Keep a separate note of the filenames in selection order.
 
+## Check the story before you render
+
+Choose **Review → Read through**. Read the voiceover without looking at the slides. Put the first sentence and the last one together. Can someone who missed the meeting name the choice and say what would change the answer?
+
+1. Pick the most serious objection. Let the next line answer it. If the proposed plan still works under one assumption and fails under another, say which condition makes the difference.
+2. Open **Screen and source**. For each comparison, confirm the unit, time period, denominator, sign and which option leads. If the winner changes, use separate lines naming each outcome. A positive bar can hide a reversal.
+3. Check estimates, exceptions and limits. Read “about” or “just over” along with the figure. Make sure a strict cutoff stays strict. If a percentage applies to the balance remaining after a change, say so.
+4. **Show flagged scenes** narrows the list. **Edit scene** goes directly to that passage. The next review checks the current text. Existing notes stay in the project until you resolve them. **Export review** includes the warnings, script, screen text, chart values and sources. Keep the review private.
+5. Mute the movie and check each slide. Play the sound alone, especially amounts, dates and proper names. Then watch the complete cut at normal speed.
+
+The English checks catch some common mismatches. They cannot establish factual accuracy, compute the right answer or read external references. For numeric comparisons in your own project, put one excerpt on each source line, starting with a number in brackets, such as “[1] The log showed about 36 minutes.” Studio checks figures against those excerpts. Plain source names are also allowed.
+
 ## Narrate and revise
 
 Use **Record** or **Import audio** per scene. Allow the microphone only when recording. If it is unavailable, use a supported local recording such as WAV or MP3. A script change flags the old recording. A visual change keeps the audio, so recheck any changed figures against the voiceover. Play all can preview incomplete scenes silently. Video exports require current recordings everywhere.
@@ -37,6 +49,8 @@ Each nonempty narration line is a beat. Generated audio carries beat timing. Imp
 Review shows missing sources, unresolved notes, repeated lines and voice issues. Import each feedback file against the same cut before changing it. Duplicates are skipped. Resolve a note by checking it after the fix. Studio notes and v2 comments are separate. Save the updated project after importing or resolving feedback.
 
 Keep individual recordings below three minutes, projects at 60 scenes or fewer and movie exports within ten minutes. Browser memory varies. Prefer focused cuts of a few minutes and split larger programs into chapters. Verify timing, the actual rendered PPTX, the audio and the full video before distribution. Automated checks cannot certify accuracy or approval.
+
+When using the optional English Kokoro voice, common currency amounts are expanded for speech. The written script and slides keep the original figures. Regenerate any previously recorded line you want to update. Other currencies, local number conventions, abbreviations and uncommon names may need to be written out in the script. Listen before sharing.
 
 ## Optional local tools
 

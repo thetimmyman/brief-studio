@@ -137,6 +137,11 @@ Never change 'often' to 'always', 'at most' to 'under', or a median to an averag
 Do not invent reported events. Keep the original unit even if another unit is equivalent. A percentage is not a count. An aggregate amount and a share cannot establish a
 per-unit cost. Do not infer missing denominators or claim they were supplied.
 Keep strict stop or go rules exact in the title, on-screen text and narration.
+Keep 'about', 'just over', 'nearly' and similar qualifiers with each figure on screen and
+in speech. Always say what a percentage is a share of, including 'remaining' if applicable.
+Only chart the same measure on the same basis and in one direction. When the leader flips,
+the denominators differ or a sign would change, use steps naming the outcome for each case.
+Do not flip a minus sign to fit a chart. Never promote a proposed guarantee into a fact.
 Use direct, vivid language. Specific nouns and actions beat slogans and abstract headings.
 Return exactly one JSON object matching the schema. No commentary or formatting marks."""
 
@@ -151,6 +156,9 @@ List unresolved facts and overclaims to avoid in cautions. Keep the entire plan 
 DRAFT = """Write the complete brief. The plan suggests a structure, never evidence. Use the chosen angle only when supported
 by the evidence rows. No imagined people, scene details, times, losses or outcomes. Open with
 the stakes and the decision. End with an explicit ask and the owner's next action if supplied.
+Plan the spoken story before choosing visuals. Let a grounded objection test the decision.
+Make the first spoken line a real choice or question about this situation. Carry the answer
+through the last line. Do not repeat the audience description on the cover.
 Each scene earns its place. Use concrete, varied, sentence-case headlines that make a point.
 Use sentence case throughout. A slide heading should read like a conclusion, direct
 question or action in a conversation. 'Who decides on Friday?' is stronger than 'Review and
@@ -188,7 +196,8 @@ Use empty string for unused value, empty array for unused chart. Never force a m
 chart without supporting data. No other fields."""
 
 CRITIC = """Act as a skeptical executive reading a draft for the first time. Work from the evidence.
-Check every scene and spoken beat against the referenced rows. Look for unsupported claims,
+Read the script without the visuals first. Does the ending answer the opening? Is the most
+important objection answered? Check every scene and spoken beat against the referenced rows. Look for unsupported claims,
 omitted constraints, bad comparisons, unclear units and made-up commitments. Check whether
 the opening has a reason to listen, the logic builds, and the close requests a precise decision.
 Check explicitly for missing decision conditions on screen, duplicated opening and
@@ -198,7 +207,9 @@ least, greater than and at most before accepting any threshold or comparison.
 Use the supplied layout and timing checks. Identify one strength to preserve and only concrete,
 actionable fixes. Check the candidate against the author's writing direction. Give the 1-based scene number, the problem and a specific replacement or edit.
 Keep each field to one sentence. Put important open questions for a human in verify.
-Return empty arrays for no fixes or no open questions. Do not assign a score."""
+Before asking a question, check that the answer is absent from the evidence and would change
+the decision. Keep layout and production issues in fixes. Return empty arrays for no fixes
+or no open questions. Do not assign a score."""
 
 REVISION = """Revise the entire draft. Keep good scenes intact. Fix every mechanical issue
 and apply the review only where supported by evidence. Correct the referenced rows too.

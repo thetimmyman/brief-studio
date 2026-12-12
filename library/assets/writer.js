@@ -145,7 +145,7 @@
     const fit = Outputs.issueList(p);
     const timeline = Project.timeline(p);
     const seconds = Math.round(timeline.total);
-    const pacing = Outputs.warnings(p).filter((t) => t.includes("repeated narration"));
+    const pacing = Outputs.warnings(p, false).filter((t) => t.includes("repeated narration"));
     if (Math.abs(seconds - state.brief.target) > state.brief.target * 0.2)
       pacing.push("Estimated " + seconds + " seconds. Aim closer to " + state.brief.target + " seconds.");
     timeline.scenes.forEach((s) => {

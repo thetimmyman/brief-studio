@@ -10,12 +10,13 @@ const Outputs = (() => {
     }
     return out;
   }
-  function warnings(p) {
+  function warnings(p, evidence = true) {
     const out = [];
     if (!p.decision.trim()) out.push("State the decision or next step.");
     if (!p.audience.trim()) out.push("Identify your audience.");
     const seen = new Set();
     for (const s of p.scenes) {
+      if (evidence) for (const message of Evidence.review(s)) out.push(s.id + " • " + message);
       if (!s.source.trim()) out.push(s.id + " • Check evidence and add a source.");
       if (!s.say.trim()) out.push(s.id + " • Add speaker notes.");
       if (s.notes.some((n) => !n.done)) out.push(s.id + " • Resolve open feedback.");
@@ -107,7 +108,7 @@ const Outputs = (() => {
               text(units || "") +
               "</p><table>" +
               Project.series(s.data)
-                .map(([k, n]) => "<tr><td>" + xml(k) + "</td><td>" + n + "</td></tr>")
+                .map(([k, n]) => "<tr><td>" + xml(k) + "</td><td>" + Project.chartValue(n) + "</td></tr>")
                 .join("") +
               "</table><p>" +
               text(rest.join("\n")) +
@@ -249,7 +250,7 @@ const Outputs = (() => {
               showValue: true,
               dataLabelPosition: "outEnd",
               dataLabelColor: color(spec.fg),
-              dataLabelFormatCode: "General",
+              dataLabelFormatCode: Project.chartFormat(o.pairs),
               dataLabelFontBold: true,
               dataLabelFontSize: 20,
               catAxisLabelFontSize: 20,
@@ -298,11 +299,14 @@ const Outputs = (() => {
       ...issueList(p)
         .concat(warnings(p))
         .map((x) => "- " + x),
+      "## Read through",
+      "Read the script aloud without the slides. Does the ending answer the opening? Which fact or exception could change the decision? Does each chart compare the same measure, direction and basis?",
       "Verify the decision, claims and units against the cited sources. Listen for pronunciation, pace and clipped words. Watch the exported video once at full speed. Record the reviewer and date.",
       ...p.scenes.flatMap((s, i) => [
         "## " + s.id + "  /  " + t.scenes[i].start.toFixed(2) + " s  /  " + s.title,
         "Voice " + Project.voice(s) + (t.scenes[i].estimated ? " (estimated duration)" : ""),
         s.say,
+        ["On screen", s.layout === "metric" ? s.value : "", s.body, s.layout === "chart" ? s.data : ""].filter(Boolean).join("\n"),
         s.source,
         ...s.notes.map((n) => "- [" + (n.done ? "x" : " ") + "] +" + n.at.toFixed(1) + "s " + n.text),
       ]),

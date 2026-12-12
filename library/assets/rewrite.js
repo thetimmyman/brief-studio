@@ -69,11 +69,7 @@ function rewriteScene(writer, send, direction = "") {
     const updated = { ...original, title: rows([reply.headline]), body: rows(reply.lines), say: Drafts.spoken(reply.spoken) };
     const issues = Stage.plan(project, updated).issues;
     if (!updated.say.trim()) issues.push("Add narration.");
-    const result = [updated.title, updated.body, updated.say].join("\n");
-    const evidence = source.replace(/^\[\d+\]\s*/gm, "");
-    const flags = Drafts.claims(result, evidence);
-    const figures = Drafts.unmatched(result, evidence);
-    if (figures.length) flags.push("Check figures against the source — " + figures.join(", ") + ".");
+    const flags = Evidence.review(updated, undefined, true);
     if (reply.check.trim()) flags.push(reply.check.trim());
     const changedSpeech = original.audio && original.say !== updated.say;
     show(

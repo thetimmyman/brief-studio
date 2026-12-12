@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,48 @@ import wave
 from pathlib import Path
 
 RATE = 24000
+
+
+# Keep the project text intact. Many English phonemizers read the sign
+# first ("dollar twenty") and can turn thousands into decimal amounts.
+_MONEY = re.compile(
+    r"(?<![\w$€£])(?P<sign>[-−]?)(?P<unit>[$€£])[ \t]*"
+    r"(?P<amount>(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)"
+    r"(?P<scale>[ \t]*(?:thousand|million|billion|[kmb]))?(?!\w|[.,]\d)",
+    re.IGNORECASE,
+)
+_UNITS = {
+    "$": ("dollar", "dollars", "cent", "cents"),
+    "€": ("euro", "euros", "cent", "cents"),
+    "£": ("pound", "pounds", "penny", "pence"),
+}
+_SCALES = {"k": "thousand", "m": "million", "b": "billion"}
+
+
+def speech_line(text):
+    """Pronounce standard English money amounts. Leave other conventions intact."""
+
+    def expand(match):
+        amount = match["amount"]
+        one, many, minor, minors = _UNITS[match["unit"]]
+        sign = "minus " if match["sign"] else ""
+        if match["scale"]:
+            suffix = match["scale"].strip().lower()
+            return f"{sign}{amount} {_SCALES.get(suffix, suffix)} {many}"
+        whole, _, digits = amount.partition(".")
+        if len(digits) > 2 or len(whole) > 24:
+            return match[0]
+        number = int(whole.replace(",", ""))
+        cents = int(digits.ljust(2, "0"))
+        parts = []
+        if number or not cents:
+            parts.append(f"{number:,} {one if number == 1 else many}")
+        if cents:
+            parts.append(f"{cents} {minor if cents == 1 else minors}")
+        return sign + " and ".join(parts)
+
+    text = re.sub(r"([$€£]\d[\d,.]*)[-–](?=[$€£]\d)", r"\1 to ", text)
+    return _MONEY.sub(expand, text)
 
 
 def digest(path):
@@ -161,6 +204,8 @@ def main():
             if cues:
                 samples.extend(bytes(round(0.38 * RATE) * 2))
             cues.append(len(samples) / (2 * RATE))
+            if not args.adapter and args.language.lower().startswith("en"):
+                line = speech_line(line)
             file = cache / (
                 hashlib.sha256(json.dumps([key, line]).encode()).hexdigest() + ".wav"
             )

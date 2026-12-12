@@ -53,6 +53,12 @@ Use a decimal speed from 1 to 1.5. For a different engine, replace **weights** a
 
 Move the corresponding configuration out of **tools** and reload to disable a tool. Existing projects remain editable and keep any embedded voice.
 
+## Direct the writing
+
+A specific instruction gives a writer more to work with than a request to be creative. For example, try “Open with a short question naming the choices. Voice the strongest objection, then answer it using the source. Show exactly when the preferred option changes. Close with the question this group must answer.” Tailor the request to the actual evidence. A direction must never supply a missing fact.
+
+**Review → Read through** checks current text in the library and the portable editor. The same checks inform drafting and single-slide proposals. Review the whole argument after editing one scene. Watch for claims like “always” when the data only covers a sample. Keep the right decision maker, exception, timing and next action together. Use the saved review file to record any corrections before comparing drafts.
+
 ## Compare a new model
 
 Use the same fictional input, audience, requested decision and length for both drafts. Keep one untouched copy of each. **Review → Compare drafts** hides filenames, randomizes left and right, and shows both scripts in a common theme. Images, recordings, notes and account styles are omitted. Source wording can still identify a draft. Score evidence support, decision clarity, argument, opening, narration and which version you would present. Reveal the filenames after voting. Only file order and votes go into the downloaded scorecard. Record the original file selection order separately.

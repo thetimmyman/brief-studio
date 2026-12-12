@@ -16,6 +16,7 @@ The application in dist/Brief Studio.html is standalone. The allowlist in build.
 | File | Responsibility |
 |---|---|
 | project.js | Reader for format v1, audio validity, chart inputs, stable scene IDs, frame timeline and motion script |
+| evidence.js | Shared, advisory source checks for imported, manually edited and generated scenes |
 | layout.js | Shared scene layout, text fit, image placement and animation with shared easing curves |
 | editor.js, index.html, style.css | Local editing, brand files, cue correction, model prompts and review state |
 | outputs.js | Reader brief, speaker notes, native PowerPoint objects and private ZIPs |
@@ -32,7 +33,7 @@ The external dependencies are pinned in package-lock.json. Keep browser dependen
 
 Use approved isolated workspaces. Install Playwright in a separate test environment or set NODE_PATH to its module directory. Set CHROMIUM if the bundled browser lacks H.264. The tested combination is Playwright 1.66.0 with desktop Chromium. Tests use synthetic fixtures. Set CUT=1 for the media round trip. Use PREVIOUS only with an older synthetic example having the same IDs and different first and last headlines.
 
-    node --test tests/project.cjs tests/drafts.cjs
+    node --test tests/project.cjs tests/drafts.cjs tests/evidence.cjs
     python3 -m unittest discover -s tests
     node tests/automation.cjs
     CUT=1 node tests/browser.cjs
@@ -65,7 +66,7 @@ Run these checks in the virtual environment after building. The preview test sta
 
 1. Choose one concrete bottleneck such as time to first preview, unclear slide hierarchy, voice pacing or the number of steps to revise a cut. Record the baseline with the fictional example.
 2. Add a failing check at the affected interface. Keep a compatible reader for existing projects. Try new tools against the same input.
-3. Rerun the affected checks above. Review a finished deck, narration and video at normal playback speed. Check the experience on both desktop and narrow screens.
+3. Rerun the affected checks above. Include a reversal in which different choices lead under different assumptions. Listen to the rendered figures independently of the script. Record a reproducible error as a small fictional test, keeping original evidence and recordings private. Review a finished deck, narration and video at normal playback speed. Check the experience on both desktop and narrow screens.
 4. Review every file in the exact release tree. Distribute only the explicitly built portable kit. Keep private inputs, test captures and service data outside version control.
 5. Record the outcome, remaining limits and a rollback path. Only adopt a change that improves the selected measure and preserves the other checks. Repeat for the next bottleneck.
 

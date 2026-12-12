@@ -1,4 +1,4 @@
-BRIEF STUDIO   /   1.2
+BRIEF STUDIO   /   1.3
 
 Extract the ZIP. Open Brief Studio.html in desktop Chrome or Edge.
 The editor runs on your device. It needs no account or web server.
@@ -18,7 +18,9 @@ MAKE A BRIEF
    For optional computer voices see Voice tools.
 4. Save project. Keep the downloaded .brief.json file in your project folder.
    Use Open to continue. The browser does not autosave.
-5. Choose Review and check the claims. Play all, then export the files you need.
+5. Choose Review → Read through. Read the opening and close together.
+   Expand Screen and source. Verify the facts and any warnings.
+   Use Edit scene to change one passage. Play all, then export your files.
    The printable brief can be saved as PDF from your browser's Print dialog.
 
 COMPARE DRAFTS
