@@ -441,3 +441,44 @@ dialog select {
   position: sticky;
   top: 0;
 }
+dialog:has(#pairLanes) {
+  width: min(1120px, 96vw);
+}
+#pairLanes,
+#ballot {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+}
+.lane {
+  min-width: 0;
+  padding: 14px;
+  background: #f3f6fa;
+  border-radius: 10px;
+}
+.lane canvas {
+  margin-top: 12px;
+}
+.lane p,
+#resultPair p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#ballot {
+  margin: 18px 0;
+}
+#ballot label {
+  margin: 0;
+}
+#ballot select {
+  width: 100%;
+}
+summary {
+  cursor: pointer;
+}
+@media (max-width: 730px) {
+  #pairLanes,
+  #ballot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

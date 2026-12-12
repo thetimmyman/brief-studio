@@ -31,6 +31,36 @@ fs.mkdirSync(folder, { recursive: true });
     await p.waitForSelector("#outline button");
     await p.screenshot({ path: folder + "/editor.png", fullPage: true });
     assert.equal(await p.locator("#outline button").count(), 5);
+    await click("review");
+    await click("compare");
+    const inputs = ["Leader", "Partner"].map((id, i) => ({
+      name: id + ".brief.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ ...project, brand: "HIDDEN_BRAND", title: "PRIVATE_TITLE", scenes: project.scenes.slice(i) }),
+      ),
+    }));
+    await p.locator("#pairFiles").setInputFiles(inputs);
+    await p.waitForSelector("#laneA");
+    assert.doesNotMatch(await p.innerText("#panel"), /HIDDEN_BRAND|PRIVATE_TITLE|Leader\.brief\.json|Partner\.brief\.json/);
+    await p.screenshot({ path: folder + "/blind.png" });
+    await click("forwardA");
+    assert.match(await p.innerText("#posA"), /^2/);
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.screenshot({ path: folder + "/blind-narrow.png" });
+    assert(await p.locator("#modal").evaluate((d) => d.scrollWidth <= d.clientWidth));
+    await p.setViewportSize({ width: 1440, height: 960 });
+    await click("revealPair");
+    assert.equal(await p.locator("#resultPair").textContent(), "");
+    for (const choice of await p.locator("#ballot select").all()) await choice.selectOption({ index: 1 });
+    await click("revealPair");
+    assert.match(await p.innerText("#resultPair"), /Leader\.brief\.json/);
+    await save("scorecard", "ballot.json");
+    const ballot = JSON.parse(fs.readFileSync(folder + "/ballot.json"));
+    assert.doesNotMatch(JSON.stringify(ballot), /Leader|Partner|PRIVATE_TITLE|HIDDEN_BRAND|Dock|\.json/);
+    assert.equal(ballot.votes.decision, "A");
+    await click("close");
+    assert.equal(await p.locator("#outline button").count(), 5);
     if (process.env.PREVIOUS) {
       await p.locator("#file").setInputFiles(process.env.PREVIOUS);
       await p.waitForFunction(() => document.querySelector("#state").textContent === "Opened locally");

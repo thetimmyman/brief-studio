@@ -1,4 +1,4 @@
-# Brief Studio 1.0
+# Brief Studio 1.2
 
 Start with **Brief Studio.html** in a current desktop Chrome or Edge browser. Use **New** for a clean project. The sample has five fictional scenes. It includes an AI-generated cover illustration and local synthetic speech.
 
@@ -25,6 +25,8 @@ Start with the decision, audience and deadline. Give each scene one job. Put the
 Use **Writing tools** to prepare an optional prompt for an approved model. Replace the example project details with your own and add permitted evidence. Check the prompt before copying it. Paste the resulting JSON as a new draft. **Review** provides a separate critique prompt. Check every recommendation against the evidence. Keep private details out of unapproved tools.
 
 Choose Cover, Key figure, Sequence, Bar chart, Exhibit or Decision. A chart takes two to four lines such as "Baseline,42" and "Target,25". Use nonnegative numbers, no thousands separators, and put units in the first body line. Use an exhibit for a complete screenshot. A cover image fills the right half and crops at the edges. Save a reusable style through **Brand**. A custom style uses white text, a light logo and a dark 16 by 9 background. Review contrast and cropping.
+
+Use **Review → Compare drafts** with two saved projects based on the same evidence. The comparison shows the slide text and script in a common theme, shuffles the files and hides their names until you vote. Images and sound are omitted. A scorecard contains only the chosen files’ order and your votes. Keep a separate note of the filenames in selection order.
 
 ## Narrate and revise
 

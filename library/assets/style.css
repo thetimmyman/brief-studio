@@ -351,6 +351,16 @@ main {
   flex-wrap: wrap;
   margin-bottom: 24px;
 }
+.video-actions {
+  align-self: flex-end;
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.video-actions .button {
+  overflow-wrap: anywhere;
+  text-align: center;
+  max-width: 100%;
+}
 .heading .button {
   align-self: flex-end;
 }

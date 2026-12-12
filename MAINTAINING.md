@@ -1,6 +1,6 @@
 # Maintaining the portable editor
 
-The source of truth is this repository. The app links no third-party sites at runtime. Do not add company assets to this directory. Keep private style files and generated cuts outside the checkout.
+The source of truth is this repository. The portable editor works offline. The private library can use owner-configured writing and voice adapters. Do not add company assets to this directory. Keep private style files and generated cuts outside the checkout.
 
 ## Build a release
 
@@ -19,6 +19,7 @@ The application in dist/Brief Studio.html is standalone. The allowlist in build.
 | layout.js | Shared scene layout, text fit, image placement and animation with shared easing curves |
 | editor.js, index.html, style.css | Local editing, brand files, cue correction, model prompts and review state |
 | outputs.js | Reader brief, speaker notes, native PowerPoint objects and private ZIPs |
+| compare.js | Local blind draft review and content-free scorecards |
 | feedback.js | Offline movie review and cut-specific feedback import |
 | video.js | Audio decoding, frame cache, WebCodecs and MP4 muxing |
 | voice.py | Beat cache, local Kokoro and external adapter protocol |
@@ -31,7 +32,7 @@ The external dependencies are pinned in package-lock.json. Keep browser dependen
 
 Use approved isolated workspaces. Install Playwright in a separate test environment or set NODE_PATH to its module directory. Set CHROMIUM if the bundled browser lacks H.264. The tested combination is Playwright 1.66.0 with desktop Chromium. Tests use synthetic fixtures. Set CUT=1 for the media round trip. Use PREVIOUS only with an older synthetic example having the same IDs and different first and last headlines.
 
-    node --test tests/project.cjs
+    node --test tests/project.cjs tests/drafts.cjs
     python3 -m unittest discover -s tests
     node tests/automation.cjs
     CUT=1 node tests/browser.cjs
@@ -48,10 +49,11 @@ Django supplies authentication, sessions, form validation, CSRF checks, template
 * library/views.py serves authenticated playback, including byte ranges, thumbnails, companion files and per-cut notes.
 * library/productions.py validates Studio packets with the same timeline and PowerPoint checks as the finishing tool. library/scenes.py samples source clips on request. Keep these files outside the portable ZIP.
 * library/branding.py handles account styles. Use python studio.py set_brand /path/to/team.brief-style.json --user owner to seed an empty profile. The command refuses to overwrite a different default.
+* library/writing.py defines the stage prompts and schemas. library/writer.py and library/narration.py call only operator-configured tools. The editor text and voice adapters live under library/assets. Keep all operator settings and voice caches out of version control. See [the operator guide](WRITING.md).
 * library/accounts.py owns setup, enrollment and access changes. No account is created from an anonymous web request.
 * library/editor.py and library/assets/bridge.js connect the bundled editor to immutable saved revisions. The portable build omits the bridge and blocks connections.
 
-Run these checks in the virtual environment after building. The preview test starts its own short-lived server, creates two fictional accounts and a disposable video, and opens real browser controls. It needs Playwright for Node and FFmpeg.
+Run these checks in the virtual environment after building. The preview test starts its own short-lived server, creates two fictional accounts and a disposable video, and opens real browser controls. A deterministic adapter exercises writing, revision, one-slide edits and narration with no external inference. It needs Playwright for Node and FFmpeg.
 
     python studio.py check
     python studio.py makemigrations --check --dry-run

@@ -164,10 +164,11 @@ def read_packet(path):
         return project, timeline
 
 
-def run(args, cwd=None):
+def run(args, cwd=None, *, timeout=None):
     return subprocess.run(
         args,
         cwd=cwd,
+        timeout=timeout,
         check=True,
         capture_output=True,
         text=True,
@@ -283,12 +284,16 @@ def master(video, voice, timeline, dest):
                 "48000",
                 "-c:a",
                 "aac",
+                # Pin the coder. Some defaults can stall on pauses in synthetic speech.
+                "-aac_coder",
+                "twoloop",
                 "-b:a",
                 "192k",
                 "-movflags",
                 "+faststart",
                 target,
-            ]
+            ],
+            timeout=max(180, math.ceil(timeline["total"] * 12)),
         )
         streams = probe(target)
         v, a = streams
@@ -581,6 +586,10 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except subprocess.TimeoutExpired:
+        sys.exit(
+            "The final encode timed out. The source packet is unchanged. Check FFmpeg and try a shorter cut."
+        )
     except subprocess.CalledProcessError as e:
         sys.exit((e.stderr or "Command failed. Check the output above.")[-1000:])
     except (ValueError, OSError, KeyError, zipfile.BadZipFile) as e:

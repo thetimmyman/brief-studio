@@ -2,12 +2,24 @@ from django.contrib.auth import views as auth
 from django.http import HttpResponse
 from django.urls import path
 
-from . import accounts, branding, editor, productions, scenes, uploads, views
+from . import (
+    accounts,
+    branding,
+    editor,
+    narration,
+    productions,
+    scenes,
+    uploads,
+    views,
+    writer,
+)
 
 urlpatterns = [
     path("favicon.ico", lambda request: HttpResponse(status=204)),
     path("", views.home, name="home"),
     path("watch/<uuid:pk>/", views.watch, name="watch"),
+    path("narrate/", narration.narrate, name="narrate"),
+    path("writer/<str:stage>/", writer.write, name="writer"),
     path("studio/", editor.editor, name="editor"),
     path("brand/", branding.brand, name="brand"),
     path("produce/", productions.save, name="produce"),

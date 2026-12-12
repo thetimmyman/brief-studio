@@ -39,6 +39,7 @@ def bundle():
         "outputs.js",
         "video.js",
         "feedback.js",
+        "compare.js",
         "editor.js",
     ]
     scripts = "\n".join(

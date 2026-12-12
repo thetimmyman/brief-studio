@@ -4,7 +4,10 @@
 <section class="heading">
 <div><p class="eyebrow"><span class="light"></span> Only you</p><h1>Video library</h1>
 <p class="count">{{ films|length }} title{{ films|length|pluralize }} <span>·</span> {{ cut_count }} cut{{ cut_count|pluralize }}</p></div>
+<div class="inline video-actions">
+{% if writer_name %}<a class="button" href="/studio/?write=1">Draft with {{ writer_name }}</a>{% endif %}
 <a class="button secondary" href="/add/"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12v4h14v-4M10 13V2m-5 5 5-5 5 5"/></svg>Add video</a>
+</div>
 </section>
 {% if films %}
 <section class="filters" aria-label="Filter videos">

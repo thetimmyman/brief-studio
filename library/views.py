@@ -7,6 +7,7 @@ from django.http import FileResponse, Http404, HttpResponse, StreamingHttpRespon
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_safe
 
+from . import writer
 from .importing import fingerprint
 from .models import Attachment, Cut, Film
 from .productions import PARTS
@@ -20,6 +21,7 @@ def home(request):
         "home.html",
         {
             "films": films,
+            "writer_name": writer.name(request.user),
             "cut_count": sum(len(film.cuts.all()) for film in films),
             "collections": sorted(
                 {film.collection for film in films if film.collection}
@@ -171,7 +173,15 @@ def asset(request, name):
         return FileResponse(
             (settings.ROOT / name).open("rb"), content_type="image/jpeg"
         )
-    if name not in {"style.css", "bridge.js", "app.js"}:
+    if name not in {
+        "style.css",
+        "bridge.js",
+        "app.js",
+        "writer.js",
+        "drafts.js",
+        "rewrite.js",
+        "narration.js",
+    }:
         raise Http404
     return FileResponse(
         (settings.ROOT / "library" / "assets" / name).open("rb"),

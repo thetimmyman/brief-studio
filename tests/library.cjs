@@ -70,7 +70,8 @@ async function desktop(page, name, width = 1440, height = 960) {
     await p.click("#keep");
     await p.waitForFunction(() => document.querySelector("#state").textContent === "Saved to library");
     await p.click("#libraryHome");
-    await p.locator(".heading a").click();
+    await require("./writer.cjs")(p, desktop);
+    await p.locator('.heading a[href="/add/"]').click();
     await p.locator("#id_video").setInputFiles(movie);
     await p.fill("#id_title", "Weekly operations update");
     await p.fill("#id_collection", "Operations");
@@ -189,6 +190,7 @@ async function desktop(page, name, width = 1440, height = 960) {
     await member.goto(pathToFileURL(memberSetup).href);
     await member.waitForSelector("#activationCode", { state: "attached" });
     await password(member, fakeMember);
+    assert.equal(await member.locator('a[href="/studio/?write=1"]').count(), 0);
     assert.equal(await member.locator(".card").count(), 0);
     assert.equal((await member.request.get(watch)).status(), 404);
     assert.equal((await member.request.get(direct)).status(), 404);

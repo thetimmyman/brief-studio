@@ -1,6 +1,8 @@
 """Start a disposable library and browser test. Ignore any real library settings."""
 
+import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -15,6 +17,20 @@ def exercise():
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         env = {**os.environ, "BRIEF_STUDIO_HOME": str(home)}
+        tools = home / "tools"
+        tools.mkdir()
+        shutil.copyfile("tests/tool_fixture.py", tools / "writer.py")
+        (tools / "writer.txt").write_text("Test writer")
+        (tools / "narrator.json").write_text(
+            json.dumps(
+                {
+                    "python": sys.executable,
+                    "adapter": str(tools / "writer.py"),
+                    "name": "Sample voice",
+                    "model": "fixture",
+                }
+            )
+        )
         movie = home / "sample.mp4"
         subprocess.run(
             [

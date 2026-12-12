@@ -38,3 +38,31 @@ class Delivery(unittest.TestCase):
             deck.writestr("ppt/slides/slide1.xml", "<slide/>")
         with self.assertRaisesRegex(ValueError, "slide count"):
             finish.check_deck(path, {"scenes": [{}, {}]})
+
+    def test_master_pins_the_aac_coder_and_bounds_the_encode(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+
+        movie = {
+            "codec_type": "video",
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080,
+            "nb_frames": "90",
+        }
+        with (
+            TemporaryDirectory() as temp,
+            patch.object(finish, "probe", return_value=[movie]),
+            patch.object(finish, "normalizer", return_value="anull"),
+            patch.object(finish, "run", side_effect=RuntimeError("recorded")) as runner,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "recorded"):
+                finish.master(
+                    "test.mp4",
+                    "voice.wav",
+                    {"frames": 90, "total": 3},
+                    Path(temp) / "example.mp4",
+                )
+            args = runner.call_args.args[0]
+            self.assertEqual(args[args.index("-aac_coder") + 1], "twoloop")
+            self.assertGreater(runner.call_args.kwargs["timeout"], 3)

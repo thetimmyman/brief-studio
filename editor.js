@@ -503,7 +503,7 @@ function review(pin = false) {
     "<p>Add a note at " +
       at.toFixed(1) +
       " seconds in this scene. Save the project to keep feedback.</p>" +
-      '<textarea id="feedback" rows="3" aria-label="Review note"></textarea><div class="tools"><button id="addNote" class="primary">Add note</button><button id="notesFile">Export review</button></div>' +
+      '<textarea id="feedback" rows="3" aria-label="Review note"></textarea><div class="tools"><button id="addNote" class="primary">Add note</button><button id="notesFile">Export review</button><button id="compare">Compare drafts</button></div>' +
       s.notes
         .map(
           (n, i) =>
@@ -565,6 +565,7 @@ function review(pin = false) {
     selectScene();
     review();
   });
+  on("compare",compareDrafts);
   on("notesFile", () => download(Outputs.review(project), name() + " review.md"));
   on("advice", () => writing(true));
 }

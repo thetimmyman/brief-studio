@@ -12,6 +12,7 @@ from django.urls import reverse
 from django.utils.html import json_script
 from django.views.decorators.http import require_safe
 
+from . import narration, writer
 from .branding import for_user
 from .models import Attachment, Revision
 from .productions import owned
@@ -30,6 +31,17 @@ def editor(request):
         template = template.replace(
             "<body>", "<body>" + json_script(style, "profileStyle"), 1
         )
+    extra = '<script src="/assets/bridge.js"></script>'
+    if label := writer.name(request.user):
+        extra += (
+            json_script(label, "writerName")
+            + '<script src="/assets/drafts.js"></script><script src="/assets/rewrite.js"></script><script src="/assets/writer.js"></script>'
+        )
+    if config := narration.options(request.user):
+        extra += (
+            json_script([name for name, _ in config["choices"]], "voiceNames")
+            + '<script src="/assets/narration.js"></script>'
+        )
     nonce = secrets.token_urlsafe(24)
     html = (
         template.replace("connect-src 'none'", "connect-src 'self'", 1)
@@ -44,7 +56,7 @@ def editor(request):
             f'<button id="save">Download</button><button id="keep" data-token="{token}">Save revision</button>',
             1,
         )
-        .replace("<!-- LIBRARY -->", '<script src="/assets/bridge.js"></script>', 1)
+        .replace("<!-- LIBRARY -->", extra, 1)
         .replace("<script>\n", f'<script nonce="{nonce}">\n')
     )
     response = HttpResponse(html)
