@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Add video{% endblock %}
+{% block main %}
+<div class="narrow"><a class="back" href="/">← Videos</a>
+<h1>{% if film %}Add a cut{% else %}Add a video{% endif %}</h1>
+<p>{% if film %}Keep another version of <strong>{{ film.title }}</strong> alongside the original.{% else %}Add a copy to your private library on this computer.{% endif %}</p>
+<form class="sheet upload" method="post" enctype="multipart/form-data">{% csrf_token %}
+{{ form.non_field_errors }}
+{% for field in form %}<label for="{{ field.id_for_label }}">{% if field.name == "label" %}Cut name{% else %}{{ field.label }}{% endif %}{% if not field.field.required %} <small>Optional</small>{% endif %}</label>
+{{ field }}{{ field.errors }}{% if field.name == "video" %}<small>MP4 with H.264 video, up to 512 MB</small>{% endif %}
+{% endfor %}
+<div class="inline"><button class="button" id="upload">{% if film %}Add cut{% else %}Add video{% endif %}</button>
+<a class="button secondary" href="{% if film %}{% url 'watch' film.cuts.first.pk %}{% else %}/{% endif %}">Cancel</a></div>
+</form></div>
+{% endblock %}

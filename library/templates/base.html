@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Video library{% endblock %} · Brief Studio</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+{% if user.is_authenticated %}
+<header class="mast"><div class="bar">
+  <a class="wordmark" href="/"><i aria-hidden="true"></i>Brief Studio</a>
+  <nav class="primary" aria-label="Workspace">
+    <a href="/" {% if request.resolver_match.url_name == "home" or cut %}aria-current="page"{% endif %}>Videos</a>
+    <a href="/revisions/" {% if request.resolver_match.url_name == "revisions" %}aria-current="page"{% endif %}>Saved briefs</a>
+  </nav>
+  <a class="button accent" href="/studio/?new=1"><b aria-hidden="true">+</b> New brief</a>
+  <details class="profile"><summary aria-label="Account menu"><span>{{ user.username|first|upper }}</span><span class="username">{{ user.username }}</span>
+    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary>
+    <div class="menu">
+      <strong>{{ user.username }}</strong>
+      {% if user.is_staff %}<a href="/accounts/">Manage accounts</a>{% endif %}
+      <a href="/password/">Change password</a>
+      <form method="post" action="/logout/">{% csrf_token %}<button>Sign out</button></form>
+    </div>
+  </details>
+</div></header>
+{% endif %}
+{% for message in messages %}<p class="banner" role="status">{{ message }}</p>{% endfor %}
+<main {% if not user.is_authenticated %}class="entry"{% endif %}>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

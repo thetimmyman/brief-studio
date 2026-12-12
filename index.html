@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Brief Studio</title>
+    <style>
+      /* CSS */
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong class="logo"><i></i>Brief Studio</strong> <button id="new">New</button><button id="open">Open</button
+      ><button id="save">Save project</button> <span id="state" role="status">Example</span><span class="space"></span>
+      <button id="assist">Writing tools</button><button id="review">Review</button><button class="primary" id="export">Export</button>
+    </header>
+    <input type="file" id="styleFile" accept=".json" hidden />
+    <input type="file" id="file" accept=".json" hidden />
+    <main>
+      <aside>
+        <div class="bar">
+          <h2>Scenes</h2>
+          <span class="space"></span><button id="add">+ Add</button>
+        </div>
+        <nav id="outline" aria-label="Scenes"></nav>
+        <div class="tools">
+          <button id="up" aria-label="Move up">↑</button><button id="down" aria-label="Move down">↓</button
+          ><button id="copy">Duplicate</button><button id="remove">Delete</button>
+        </div>
+      </aside>
+      <section class="work">
+        <div class="project">
+          <button id="setup" title="Edit project, audience and decision"></button><span class="space"></span
+          ><button id="brandKit">Brand</button
+          ><select id="theme" aria-label="Theme"></select>
+        </div>
+        <canvas id="stage" width="1920" height="1080" aria-label="Slide preview"></canvas>
+        <div class="player">
+          <button id="play">Play scene</button><button id="all">Play all</button
+          ><input type="range" id="seek" min="0" step="0.01" value="0" aria-label="Scene position" /><output id="time"></output
+          ><button id="pin">+ Note</button>
+        </div>
+        <div class="status" id="problem" role="status"></div>
+        <div class="bar">
+          <h2>Voiceover</h2>
+          <span class="space"></span><span id="voiceState"></span>
+        </div>
+        <label class="sr" for="say">Narration</label>
+        <textarea id="say" rows="4" placeholder="Write what you want to say. Start a new line for each spoken beat."></textarea>
+        <div class="tools">
+          <button id="record">Record</button><button id="upload">Import audio</button><button id="timing">Adjust cues</button
+          ><button id="clearVoice">Remove audio</button><button id="tts">Voice tools</button>
+        </div>
+        <input hidden id="audioFile" type="file" accept="audio/*" />
+        <p class="hint" id="voiceHint">Each new line cues the next reveal with generated narration.</p>
+      </section>
+      <section class="inspector">
+        <div class="bar">
+          <h2 id="sceneNumber">Slide</h2>
+          <span class="space"></span
+          ><select id="layout" aria-label="Layout"></select>
+        </div>
+        <label>Headline<textarea id="title" rows="3"></textarea></label>
+        <label id="valueBox">Key figure<input id="value" /></label>
+        <label><span id="bodyLabel">Supporting text</span><textarea id="body" rows="5"></textarea></label>
+        <label id="dataBox"
+          >Chart rows<input type="hidden" /><textarea id="data" rows="4" placeholder="Baseline,42&#10;Target,25"></textarea
+          ><small>One label and number per line, separated by a comma.</small></label
+        >
+        <div id="imageBox">
+          <div class="tools"><button id="picture">Choose image</button><button id="dropPicture">Remove</button></div>
+          <small id="photoHint"></small>
+        </div>
+        <input type="file" hidden id="imageFile" accept="image/png,image/jpeg" />
+        <label>Source or assumption<textarea id="source" rows="3" placeholder="Add a reference for the speaker notes"></textarea></label>
+        <small>Sources travel with the deck. Keep private review notes in Review.</small>
+        <div class="tip" id="noteCount"></div>
+      </section>
+    </main>
+    <dialog id="modal" aria-labelledby="heading">
+      <div class="bar">
+        <h2 id="heading"></h2>
+        <span class="space"></span><button id="close" aria-label="Close">×</button>
+      </div>
+      <div id="panel"></div>
+      <p id="message" role="status"></p>
+    </dialog>
+    <div id="toast" role="alert" hidden></div>
+    <script type="application/json" id="example">
+      <!-- EXAMPLE -->
+    </script>
+    <!-- JS -->
+    <!-- LIBRARY -->
+  </body>
+</html>

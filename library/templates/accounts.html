@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Manage accounts{% endblock %}
+{% block main %}
+<div class="narrow"><a class="back" href="/">← Videos</a><h1>Manage accounts</h1>
+<p>Each account starts with an empty library. Adding someone gives them no access to your files.</p>
+<section class="sheet">
+<h2>Add account</h2>
+<form method="post">{% csrf_token %}
+<label for="id_username">Username</label>
+<div class="inline">{{ form.username }} <button class="button">Add account</button></div>{{ form.username.errors }}
+</form>
+<small>After adding a member, open their setup file in a separate browser profile on this computer. Setup links expire in one hour.</small>
+</section>
+<section class="sheet accounts"><h2>On this computer</h2>
+<div class="member"><strong>{{ user.username }}</strong><small>Owner · You</small></div>
+{% for person in members %}
+<div class="member"><strong>{{ person.username }}</strong>
+<small>{% if not person.is_active %}Disabled{% elif person.has_usable_password %}Active{% else %}Pending setup{% endif %}</small>
+{% if person.is_active and not person.has_usable_password %}<form method="post" action="{% url 'member' person.pk 'setup' %}">{% csrf_token %}<button class="button secondary">Download setup file</button></form>{% endif %}
+<form method="post" action="{% url 'member' person.pk 'toggle' %}">{% csrf_token %}
+<button class="button secondary" {% if person.is_active %}data-confirm="End this account’s access on this computer? Its work will be kept."{% endif %}>{% if person.is_active %}Disable{% else %}Enable{% endif %}</button></form>
+</div>
+{% endfor %}
+</section></div>
+{% endblock %}

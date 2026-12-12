@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "title": "Dock scheduling pilot",
+  "audience": "Operations leadership",
+  "decision": "Approve a four-week trial at the east dock. The site manager will report results in week five.",
+  "brand": "Operations   /   Fictional example",
+  "theme": "Harbor",
+  "scenes": [
+    {
+      "id": "opening",
+      "layout": "cover",
+      "title": "East dock scheduling",
+      "body": "A four-week morning pilot",
+      "say": "Three deliveries often arrive together at the east dock.\nCould separate appointments cut unloading delays?",
+      "source": "Fictional training case. AI-generated cover illustration."
+    },
+    {
+      "id": "baseline",
+      "layout": "metric",
+      "title": "Morning deliveries face the longest wait",
+      "value": "42 min",
+      "body": "Median wait before 10 a.m. in May\nDrivers waited 18 minutes later in the day.",
+      "say": "In May, morning drivers typically waited forty-two minutes.\nAfter ten, the median fell to eighteen minutes.",
+      "source": "Example gate log, May. Median time from arrival to unloading."
+    },
+    {
+      "id": "trial",
+      "layout": "steps",
+      "title": "Stagger the first three deliveries",
+      "body": "Dispatch offers carriers separate arrival times.\nThe dock lead logs arrival and unloading times.\nOperations checks for delays on later routes.",
+      "say": "Dispatch will stagger the first three appointments.\nThe dock lead will time each delivery.\nOperations will check for delays on later routes.",
+      "source": "Proposed trial plan, fictional example."
+    },
+    {
+      "id": "threshold",
+      "layout": "chart",
+      "title": "What would count as success?",
+      "body": "Median morning wait in minutes\nKeep the new schedule only if later routes also leave on time.",
+      "data": "May,42\nPilot target,25",
+      "say": "Today, the median is forty-two minutes.\nOur target is twenty-five minutes or less.\nIf later routes slip, we’ll restore the original schedule.",
+      "source": "Example gate log and proposed pilot target. The target is not a forecast."
+    },
+    {
+      "id": "decision",
+      "layout": "decision",
+      "title": "Approve a four-week pilot",
+      "body": "The site manager can start Monday with the current crew.\nReview waits and late departures in week five.",
+      "say": "Can we start a four-week pilot on Monday?\nThe site manager can use the current crew.\nIn week five, we’ll review the results before expanding.",
+      "source": "Proposed staffing and review schedule, fictional example."
+    }
+  ]
+}

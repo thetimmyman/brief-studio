@@ -1,0 +1,40 @@
+BRIEF STUDIO   /   1.0
+
+Extract the ZIP. Open Brief Studio.html in desktop Chrome or Edge.
+The editor runs on your device. It needs no account or web server.
+
+TRY IT
+Choose Play all. The warehouse pilot is fictional.
+Change the closing headline, then choose Export → PowerPoint.
+Open the deck and click a title, the chart or the speaker notes to edit them.
+
+MAKE A BRIEF
+1. Choose New. Pick a pilot decision, performance update, project walkthrough
+   or blank outline. Enter the audience and the decision you want.
+2. Choose a scene. Edit its headline and supporting text. Cite the evidence.
+   The Brand button accepts your own logo and dark background.
+3. Write the voiceover, one spoken passage per line. Record or import audio.
+   Use Adjust cues to match the timing to your recording.
+   For optional computer voices see Voice tools.
+4. Save project. Keep the downloaded .brief.json file in your project folder.
+   Use Open to continue. The browser does not autosave.
+5. Choose Review and check the claims. Play all, then export the files you need.
+   The printable brief can be saved as PDF from your browser's Print dialog.
+
+COLLECT COMMENTS
+Export → Review copy creates a single HTML file with the narrated movie.
+A reviewer opens it in a browser, adds timed notes and downloads feedback.
+Open the original project and use Review → Import feedback before editing.
+The app does not send anything for you.
+
+SHARE CAREFULLY
+Send a copy of this original ZIP to a coworker who wants the editor.
+Send the review HTML to someone reviewing a cut. Send the project JSON
+only to an authorized coauthor. It includes recordings, images and notes.
+The PPTX includes speaker notes and sources. Check them before distribution.
+Follow your organization's rules for files, models and confidential material.
+
+A browser MP4 may use Opus audio. For broad playback use the local finishing
+tool to make an AAC master from the Production ZIP. The optional Tools folder
+also supports local voice generation, batch exports and v2 history.
+See Tools/README.md. All core editing works without those tools.

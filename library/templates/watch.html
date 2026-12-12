@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{{ film.title }}{% endblock %}
+{% block main %}
+<a class="back" href="/">← Videos</a>
+<section class="heading detail"><div><h1>{{ film.title }}</h1>
+<p class="count">{% if film.collection %}{{ film.collection }} <span>·</span>{% endif %} {{ film.date|date:"M j, Y" }} <span>·</span> {{ cut.width }} × {{ cut.height }} <span>·</span> {{ cut.duration }}{% if cut.version %} <span>·</span> {{ cut.version }}{% endif %}</p>
+</div>
+{% if cut.chapters %}<a class="button" href="/studio/?source={% url 'script' cut.pk %}">Draft from script <span aria-hidden="true">↗</span></a>{% endif %}
+</section>
+<div class="review">
+<section class="watch">
+<video id="screen" controls playsinline preload="metadata" aria-label="{{ film.title }} / {{ cut.label }}" poster="{% url 'poster' cut.pk %}" src="{% url 'movie' cut.pk %}"></video>
+<p id="mediaError" class="banner" role="alert" hidden>Can’t open this cut. Check that you are signed in and the original is still in place.</p>
+<div class="switch" aria-label="Cuts">
+{% for choice in film.cuts.all %}
+<a class="pill" href="{% url 'watch' choice.pk %}" {% if choice == cut %}aria-current="page"{% endif %}>{{ choice.label }} <span>{{ choice.duration }}</span></a>
+{% endfor %}
+<a href="{% url 'add-cut' film.pk %}" class="pill">+ Add cut</a>
+</div>
+{% if film.files.all %}
+<section class="files"><h2>Companion files</h2><div class="filelist">
+{% for doc in film.files.all %}
+<div class="document"><a href="{% url 'file' doc.pk %}"><span>{{ doc.suffix }}</span>{{ doc.label }} <b aria-hidden="true">↓</b></a>
+{% if doc.suffix == "JSON" and ".brief.json" in doc.path %}<a class="edit" href="/studio/?source={% url 'source' doc.pk %}">Edit in Studio ↗</a>{% endif %}</div>
+{% endfor %}
+</div></section>
+{% endif %}
+</section>
+<section class="rail">
+<div class="tabbar"><button id="notesTab" aria-controls="notes" aria-pressed="true">Notes <span>{{ notes|length }}</span></button>
+{% if cut.chapters %}<button id="chapterTab" aria-controls="chapters" aria-pressed="false">Script <span>{{ cut.chapters|length }}</span></button>{% endif %}
+</div>
+<section id="notes">
+<form method="post" class="noteform">{% csrf_token %}
+<input type="hidden" name="at" id="at" value="0"><input type="hidden" name="action" value="add">
+<label for="note">Note at <output id="stamp">0:00</output></label>
+<textarea id="note" name="text" maxlength="1500" rows="3" placeholder="What should change in this cut?" required></textarea>
+<button class="button">Save note</button></form>
+{% for note in notes %}
+<article class="note{% if note.done %} resolved{% endif %}">
+<form method="post">{% csrf_token %}<input type="hidden" name="note" value="{{ note.pk }}">
+<button type="button" class="seek" data-seek="{{ note.at }}">{{ note.stamp }}</button>
+<button class="bare" name="action" value="{% if note.done %}reopen{% else %}resolve{% endif %}">{% if note.done %}Reopen{% else %}Resolve{% endif %}</button>
+</form><p>{{ note.text }}</p>
+</article>
+{% empty %}<p class="help">Pause the video to pin a note. Notes stay with this cut.</p>{% endfor %}
+{% if notes %}<a class="download" href="{% url 'summary' cut.pk %}">Download notes ↓</a>{% endif %}
+</section>
+{% if cut.chapters %}<section id="chapters" hidden>
+{% for chapter in cut.chapters %}
+<button data-seek="{{ chapter.start }}" class="chapter"><span>{{ chapter.time }}</span><strong>{{ chapter.title }}</strong>
+{% if chapter.text %}<p>{{ chapter.text }}</p>{% endif %}</button>
+{% endfor %}</section>{% endif %}
+</section></div>
+{% endblock %}

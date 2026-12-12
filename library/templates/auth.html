@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% if activation %}Choose a password{% elif user.is_authenticated %}Change password{% else %}Sign in{% endif %}{% endblock %}
+{% block main %}
+<div class="access {% if user.is_authenticated %}simple{% endif %}">
+{% if not user.is_authenticated %}<div class="art"><div class="wordmark"><i aria-hidden="true"></i>Brief Studio</div></div>{% endif %}
+<section class="auth-body">
+<p class="eyebrow"><span class="light"></span> Private workspace</p>
+{% if activation %}<h1>Choose a password</h1><p>Set up the <strong>{{ account }}</strong> account on this computer.</p>
+{% elif user.is_authenticated %}<h1>Change password</h1>
+{% else %}<h1>Welcome back</h1><p>Sign in to open your videos and briefs.</p>{% endif %}
+<form method="post">{% csrf_token %}
+{% if activation %}<input type="hidden" name="code" id="activationCode" value="{{ code }}">{% endif %}
+{{ form.non_field_errors }}
+{% for field in form %}
+<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}
+{% if field.name == "new_password1" %}<small id="id_new_password1_helptext">Use at least eight characters. Avoid common passwords, your username and numbers alone.</small>{% endif %}
+{% endfor %}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+<button class="button full" type="submit">{% if activation %}Open my library{% elif user.is_authenticated %}Save password{% else %}Sign in{% endif %}</button>
+</form>
+{% if not user.is_authenticated and not activation %}<small>First time here? Open your private setup file to create a password.</small>{% endif %}
+</section>
+</div>
+{% endblock %}

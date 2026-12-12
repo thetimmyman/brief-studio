@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block main %}
+{% if request.GET.unavailable %}<p role="alert" class="banner">That source is unavailable. Check that you signed in to the right account.</p>{% endif %}
+<section class="heading">
+<div><p class="eyebrow"><span class="light"></span> Only you</p><h1>Video library</h1>
+<p class="count">{{ films|length }} title{{ films|length|pluralize }} <span>·</span> {{ cut_count }} cut{{ cut_count|pluralize }}</p></div>
+<a class="button secondary" href="/add/"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 12v4h14v-4M10 13V2m-5 5 5-5 5 5"/></svg>Add video</a>
+</section>
+{% if films %}
+<section class="filters" aria-label="Filter videos">
+  <div class="search">
+  <svg viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6"/><path d="M13 13l5 5"/></svg>
+  <input type="search" aria-label="Search videos" id="search" placeholder="Search titles and cuts"></div>
+  <select id="collection" aria-label="Collection"><option value="">All collections</option>{% for value in collections %}<option>{{ value }}</option>{% endfor %}</select>
+  <select id="sort" aria-label="Sort videos"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="az">Title A–Z</option></select>
+</section>
+<p id="results" class="sr" aria-live="polite"></p>
+<section id="gallery" class="gallery" aria-label="Videos">
+{% for film in films %}{% with main=film.cuts.all.0 %}
+<a class="card" href="{% url 'watch' main.pk %}" data-collection="{{ film.collection }}" data-time="{{ film.date|date:'Ymd' }}" data-more="{% for variant in film.cuts.all %}{{ variant.label }} {{ variant.version }} {% endfor %}">
+  <div class="still">
+    <img {% if forloop.counter > 6 %}loading="lazy"{% endif %} src="{% url 'poster' main.pk %}" alt="" width="640" height="360">
+    <span class="duration">{{ main.duration }}</span>
+    <span class="play" aria-hidden="true"><svg width="18" height="21" viewBox="0 0 18 21" fill="currentColor"><path d="M1 1L17 10.5 1 20Z"/></svg></span>
+  </div>
+  <h2>{{ film.title }}</h2>
+  <div class="caption">{% if film.collection %}<span>{{ film.collection }}</span> · {% endif %}{{ film.date|date:"M j" }}{% if film.cuts.all|length > 1 %}<b>{{ film.cuts.all|length }} cuts</b>{% endif %}</div>
+</a>
+{% endwith %}{% endfor %}
+</section>
+<section id="empty" class="sheet empty" hidden><h2>No matching videos</h2><p>Try another title or collection.</p><button id="clear" class="button secondary">Clear filters</button></section>
+{% else %}
+<section class="sheet empty"><h2>Start your library</h2><p>Add a finished video or try the editor with a narrated sample.</p><a href="/add/" class="button">Add video</a> <a class="button secondary" href="/studio/">Open example</a></section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{
+  "name": "brief-studio",
+  "private": true,
+  "version": "1.0.0",
+  "dependencies": {
+    "mp4-muxer": "5.2.2",
+    "pptxgenjs": "4.0.1"
+  }
+}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Saved briefs{% endblock %}
+{% block main %}
+<div class="heading"><div><p class="eyebrow"><span class="light"></span> Only you</p><h1>Saved briefs</h1><p>Each save keeps an editable copy.</p></div>
+<a class="button secondary" href="/studio/">Open editor</a></div>
+{% if items %}<section class="sheet versions">
+{% for item in items %}<a class="version" href="/studio/?source={% url 'revision' item.pk %}"><h2>{{ item.title }}</h2><small>{{ item.scenes }} scene{{ item.scenes|pluralize }} · {{ item.created|date:"M j, Y · H:i:s" }} UTC</small><span>Open ↗</span></a>{% endfor %}</section>
+{% else %}<section class="sheet empty"><h2>No saved briefs yet</h2><p>Open a project or draft a script from a video. Choose Save revision in the editor to keep a copy here.</p>
+<a class="button" href="/studio/?new=1">Create a brief</a></section>{% endif %}
+{% endblock %}

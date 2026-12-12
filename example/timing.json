@@ -1,0 +1,50 @@
+{
+  "opening": {
+    "provider": "Example (Kokoro am_michael)",
+    "text": "Three deliveries often arrive together at the east dock.\nCould separate appointments cut unloading delays?",
+    "seconds": 6.99875,
+    "cues": [
+      0.22,
+      3.9699583333333335
+    ]
+  },
+  "baseline": {
+    "provider": "Example (Kokoro am_michael)",
+    "text": "In May, morning drivers typically waited forty-two minutes.\nAfter ten, the median fell to eighteen minutes.",
+    "seconds": 7.302958333333333,
+    "cues": [
+      0.22,
+      4.26425
+    ]
+  },
+  "trial": {
+    "provider": "Example (Kokoro am_michael)",
+    "text": "Dispatch will stagger the first three appointments.\nThe dock lead will time each delivery.\nOperations will check for delays on later routes.",
+    "seconds": 9.0035,
+    "cues": [
+      0.22,
+      3.2195416666666667,
+      5.909666666666666
+    ]
+  },
+  "threshold": {
+    "provider": "Example (Kokoro am_michael)",
+    "text": "Today, the median is forty-two minutes.\nOur target is twenty-five minutes or less.\nIf later routes slip, we\u2019ll restore the original schedule.",
+    "seconds": 9.630041666666667,
+    "cues": [
+      0.22,
+      3.0533333333333332,
+      6.016125
+    ]
+  },
+  "decision": {
+    "provider": "Example (Kokoro am_michael)",
+    "text": "Can we start a four-week pilot on Monday?\nThe site manager can use the current crew.\nIn week five, we\u2019ll review the results before expanding.",
+    "seconds": 9.320333333333334,
+    "cues": [
+      0.22,
+      2.9497916666666666,
+      5.961208333333333
+    ]
+  }
+}
