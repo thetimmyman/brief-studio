@@ -4,6 +4,35 @@ const Film = (() => {
   const frames = new Map();
   const micros = (i) => Math.round((i * 1e6) / fps);
   const wait = () => new Promise((r) => setTimeout(r, 0));
+  const stallMs = 12000;
+  const stalled = () => Error("Encoding stalled. Save the project and retry the export in a current desktop browser.");
+  async function drain(encoder, limit, signal) {
+    let pending = encoder.encodeQueueSize;
+    let since = performance.now();
+    while (pending > limit && encoder.state !== "closed") {
+      signal.throwIfAborted();
+      if (performance.now() - since >= stallMs) throw stalled();
+      await wait();
+      if (encoder.encodeQueueSize < pending) since = performance.now();
+      pending = encoder.encodeQueueSize;
+    }
+  }
+  async function flush(encoder, signal) {
+    signal.throwIfAborted();
+    let timer, cancel;
+    try {
+      const deadline = new Promise((_, reject) => {
+        timer = setTimeout(() => reject(stalled()), stallMs);
+        cancel = () => reject(signal.reason);
+        signal.addEventListener("abort", cancel, { once: true });
+      });
+      await Promise.race([encoder.flush(), deadline]);
+      signal.throwIfAborted();
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", cancel);
+    }
+  }
   function bytes(data) {
     return Uint8Array.from(atob(data.split(",")[1]), (c) => c.charCodeAt(0));
   }
@@ -64,6 +93,9 @@ const Film = (() => {
     const canvas = document.createElement("canvas");
     canvas.width = 1920;
     canvas.height = 1080;
+    // Every frame is read back for encoding. Avoid a GPU readback queue that
+    // can stall after the first frame even with a supported H.264 profile.
+    canvas.getContext("2d", { willReadFrequently: true });
     const config = {
       codec: "avc1.420028",
       width: 1920,
@@ -73,7 +105,9 @@ const Film = (() => {
       latencyMode: "realtime",
       avc: { format: "avc" },
     };
-    if (!(await VideoEncoder.isConfigSupported(config)).supported)
+    const software = { ...config, hardwareAcceleration: "prefer-software" };
+    const preferred = await VideoEncoder.isConfigSupported(software).catch(() => null);
+    if (!preferred?.supported && !(await VideoEncoder.isConfigSupported(config)).supported)
       throw Error("1080p H.264 unavailable. Use a current desktop Chrome or Edge installation with video encoding enabled.");
     let failure;
     const chunks = [];
@@ -86,12 +120,9 @@ const Film = (() => {
       },
     });
     try {
-      enc.configure(config);
+      enc.configure(preferred?.supported ? software : config);
       for (let i = 0; i < timing.frames; i++) {
-        while (enc.encodeQueueSize > 5 && !failure) {
-          signal.throwIfAborted();
-          await wait();
-        }
+        if (enc.encodeQueueSize > 5 && !failure) await drain(enc, 5, signal);
         if (failure) throw failure;
         signal.throwIfAborted();
         Stage.draw(canvas, spec, timing, i / fps);
@@ -106,7 +137,7 @@ const Film = (() => {
           await wait();
         }
       }
-      await enc.flush();
+      await flush(enc, signal);
       if (failure) throw failure;
       if (chunks.length !== timing.frames || chunks.some((c, i) => c.timestamp !== micros(i)))
         throw Error("The encoder dropped or reordered frames. Retry with hardware acceleration disabled.");
@@ -161,10 +192,7 @@ const Film = (() => {
       enc.configure(audio);
       const stride = codec === "opus" ? 960 : 1024;
       for (let i = 0; i < track.length; i += stride) {
-        while (enc.encodeQueueSize > 32 && !failure) {
-          signal.throwIfAborted();
-          await wait();
-        }
+        if (enc.encodeQueueSize > 32 && !failure) await drain(enc, 32, signal);
         if (failure) throw failure;
         signal.throwIfAborted();
         const data = track.subarray(i, i + stride);
@@ -182,7 +210,7 @@ const Film = (() => {
           block.close();
         }
       }
-      await enc.flush();
+      await flush(enc, signal);
       if (failure) throw failure;
     } finally {
       if (enc.state !== "closed") enc.close();

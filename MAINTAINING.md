@@ -33,7 +33,7 @@ The external dependencies are pinned in package-lock.json. Keep browser dependen
 
 Use approved isolated workspaces. Install Playwright in a separate test environment or set NODE_PATH to its module directory. Set CHROMIUM if the bundled browser lacks H.264. The tested combination is Playwright 1.66.0 with desktop Chromium. Tests use synthetic fixtures. Set CUT=1 for the media round trip. Use PREVIOUS only with an older synthetic example having the same IDs and different first and last headlines.
 
-    node --test tests/project.cjs tests/drafts.cjs tests/evidence.cjs
+    node --test tests/project.cjs tests/drafts.cjs tests/evidence.cjs tests/video.cjs
     python3 -m unittest discover -s tests
     node tests/automation.cjs
     CUT=1 node tests/browser.cjs
@@ -41,6 +41,8 @@ Use approved isolated workspaces. Install Playwright in a separate test environm
     python3 tests/deck.py dist/proof/finished
 
 The tests use a fresh destination for each finished folder. Inspect the browser captures and exported deck at full size. Compare against the final movie frames. Confirm the review copy opens offline and timestamped responses cannot be applied to a different cut. Test a new model with a representative sample before changing any defaults. Inspect the ZIP entries and extract a clean copy outside the source tree. Run the app from the extracted HTML, with network disabled. The private style test accepts STYLE pointing at a local style. Its screenshot and deck must remain outside source control.
+
+Export the full narrated example in an interactive desktop browser as well. A headless browser can select a different encoder. The renderer requests software H.264 where supported, falls back to the default encoder when unavailable and stops if a queue or flush stalls. Check the saved movie's frame count and narration against the timeline.
 
 ## Private library
 
