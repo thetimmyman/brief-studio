@@ -35,3 +35,46 @@ jobs:
       - name: JavaScript parses (node --check)
         run: |
           git ls-files -z '*.js' '*.cjs' '*.mjs' | xargs -0 -n1 node --check
+
+  library:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.13"
+      - name: Build and test scene assembly
+        env:
+          PYO3_BUILD_EXTENSION_MODULE: "1"
+        run: |
+          set -euo pipefail
+          cd native
+          cargo fmt --check
+          cargo clippy --locked -- -D warnings
+          cargo test --locked --release --test media
+          cargo build --locked --release
+          cp target/release/libbrief_scenes.so ../library/brief_scenes.abi3.so
+      - name: Check scene drafts, account isolation and sampled media
+        run: |
+          set -euo pipefail
+          export BRIEF_STUDIO_HOME="$(mktemp -d)"
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          npm ci --ignore-scripts --no-audit --no-fund
+          python -m pip install --require-hashes -r requirements.txt
+          python build.py --release
+          python studio.py check
+          python studio.py makemigrations --check --dry-run
+          python studio.py test library
+          python tests/release.py "dist/Brief Studio.zip"
+          sha256sum library/brief_scenes.abi3.so
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          name: brief-scenes-linux-x64
+          path: library/brief_scenes.abi3.so
+          if-no-files-found: error
+          retention-days: 3

@@ -1,50 +1,26 @@
 """A new exhibit draft from timed source material, without modifying the movie."""
 
 import base64
-import io
 import subprocess
-import wave
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
+from .brief_scenes import RATE, sound, timeline
 from .editor import script_project
 from .importing import run
 from .views import original, owned_cut
-
-RATE = 24000
 
 
 def embedded(mime, data):
     return f"data:{mime};base64," + base64.b64encode(data).decode("ascii")
 
 
-def sound(pcm, first, last, text):
-    buf = io.BytesIO()
-    with wave.open(buf, "wb") as track:
-        track.setnchannels(1)
-        track.setsampwidth(2)
-        track.setframerate(RATE)
-        track.writeframes(pcm[2 * first : 2 * last])
-    return {
-        "data": embedded("audio/wav", buf.getvalue()),
-        "text": text,
-        "seconds": (last - first) / RATE,
-        "provider": "Movie soundtrack",
-        "cues": [],
-    }
-
-
 def rebuild(cut):
     draft = script_project(cut)
-    marks = [round(chapter["start"] * RATE) for chapter in cut.chapters]
-    marks[0] = 0
-    marks.append(round(cut.seconds * RATE))
-    if cut.seconds + 0.45 * len(draft["scenes"]) > 600 or any(
-        not 0 < b - a <= 180 * RATE for a, b in zip(marks, marks[1:])
-    ):
-        raise ValueError("Split long chapters before bringing in media")
+    starts = [chapter["start"] for chapter in cut.chapters]
+    timeline(starts, cut.seconds)
     # Check the indexed master before and after sampling. Only operator-indexed
     # cuts with a real timeline are eligible. Capture no external references.
     with original(cut):
@@ -80,13 +56,9 @@ def rebuild(cut):
             ],
             timeout=70,
         )
-        if abs(len(pcm) // 2 - marks[-1]) > RATE // 4:
-            raise ValueError("Movie and soundtrack duration differ")
-        marks[-1] = len(pcm) // 2
+        marks = timeline(starts, cut.seconds, len(pcm) // 2)
         for i, scene in enumerate(draft["scenes"]):
             a, b = marks[i : i + 2]
-            if not 0 < b - a <= 180 * RATE:
-                raise ValueError("Check the final cue.")
             instant = (a + 0.76 * (b - a)) / RATE
             image = run(
                 [

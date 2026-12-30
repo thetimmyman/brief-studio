@@ -27,9 +27,18 @@ Use Python 3.11–3.14, Node.js with npm, FFmpeg and ffprobe. Run these commands
     python3 -m venv .venv
     source .venv/bin/activate
     python -m pip install --require-hashes -r requirements.txt
+    PYO3_BUILD_EXTENSION_MODULE=1 cargo build --manifest-path native/Cargo.toml --release --locked
+    cp native/target/release/libbrief_scenes.so library/brief_scenes.abi3.so
     npm ci --ignore-scripts --no-audit --no-fund
     python build.py --release
     python studio.py start
+
+The library requires stable Rust and Python 3.11 or newer. The two native build
+commands above are for Linux. On macOS copy `libbrief_scenes.dylib` to the same
+destination. On Windows use PowerShell and run
+`$env:PYO3_BUILD_EXTENSION_MODULE = "1"`, then the same Cargo command, then
+`Copy-Item native/target/release/brief_scenes.dll library/brief_scenes.pyd`.
+Rebuild when the crate changes. The portable editor needs no native module.
 
 The browser opens a private setup file. Choose a password for **owner** within an hour. Keep the terminal open while you work. With the server running, use **python studio.py open** to reopen the library or refresh an expired first-time setup link. After setup, sign in at [the local address](http://127.0.0.1:8741/). Use Ctrl+C in the terminal to stop the app.
 
