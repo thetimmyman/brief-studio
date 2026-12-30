@@ -1,5 +1,8 @@
 # Build products and local environments
 /dist/
+/native/target/
+/library/brief_scenes.abi3.so
+/library/brief_scenes.pyd
 /node_modules/
 .venv/
 __pycache__/

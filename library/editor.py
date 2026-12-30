@@ -12,7 +12,7 @@ from django.urls import reverse
 from django.utils.html import json_script
 from django.views.decorators.http import require_safe
 
-from . import narration, writer
+from . import brief_scenes, narration, writer
 from .branding import for_user
 from .models import Attachment, Revision
 from .productions import owned
@@ -133,33 +133,4 @@ def script(request, pk):
 def script_project(cut):
     if not cut.chapters or len(cut.chapters) > 60:
         raise Http404
-    notes = list(cut.notes.all())
-    scenes = []
-    for i, chapter in enumerate(cut.chapters):
-        start = chapter["start"]
-        stop = (
-            cut.chapters[i + 1]["start"]
-            if i + 1 < len(cut.chapters)
-            else cut.seconds + 0.01
-        )
-        items = [
-            {"text": n.text, "done": n.done, "at": round(max(0, n.at - start), 3)}
-            for n in notes
-            if (not i or n.at >= start) and n.at < stop
-        ]
-        headline = chapter["title"]
-        if headline.startswith("Scene "):
-            first = chapter["text"].split("\n")[0]
-            if 0 < len(first) <= 72:
-                headline = first
-        scenes.append(
-            {
-                "id": "s" + str(i + 1),
-                "layout": "cover" if i == 0 else "decision",
-                "title": headline if i else cut.film.title,
-                "say": chapter["text"],
-                "notes": items,
-                "source": f"{cut.film.title} / {cut.label} / {chapter['time']}",
-            }
-        )
-    return {"version": 1, "title": cut.film.title, "theme": "Harbor", "scenes": scenes}
+    return brief_scenes.script(cut, list(cut.notes.all()))
