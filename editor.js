@@ -488,9 +488,9 @@ on("record", async () => {
 on("tts", () =>
   show(
     "Generate voice locally",
-    "<p>Save the project, then use the optional voice tool in the kit. Open the resulting JSON here. Only changed lines need new speech.</p>" +
-      "<p>On Windows with Python 3.11 or later and Tk, open Tools / Studio helper.py and choose your saved project. It uses the local desktop voice and creates a voiced copy.</p>" +
-      "<p>For local neural speech see the Kokoro instructions in Tools/README.md. To use any other voice, import a recording.</p>",
+    "<p>The optional brief-studio program can add a computer voice. It is not part of this editor. Guide.md says how to get it. Save the project first.</p>" +
+      "<p>On Windows, drop the saved project onto brief-studio.exe. It makes a copy that ends in voiced.json. Open that copy here.</p>" +
+      "<p>For other voices, see Local voices in Guide.md, or import a recording.</p>",
   ),
 );
 function readThrough(flags, note, only = false) {
@@ -737,7 +737,7 @@ function exportsPanel() {
       choice(
         "cut",
         "Production ZIP for v2",
-        "Review ZIP plus MP4 and 48 kHz voice track. Finish locally with Tools/finish.py.",
+        "Review ZIP plus MP4 and 48 kHz voice track. The optional brief-studio program makes the final master from it.",
         issues.length || !ready,
       ) +
       '<p class="hint">Confirm facts and inspect the exports before sharing. Direct PowerPoint edits stay in that copy.</p>',

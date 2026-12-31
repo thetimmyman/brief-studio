@@ -1,6 +1,6 @@
-# Error-only checks on every push and pull request: Python syntax errors and
-# undefined names (ruff, rules in ruff.toml), and JavaScript that does not
-# parse (node --check). Style is not gated.
+# Checks on every push and pull request: Rust formatting, clippy, workspace tests
+# with FFmpeg, portable kit release verification, JavaScript syntax parsing, and a
+# Windows build check.
 #
 # Actions are pinned to full commit SHAs: a tag can be moved.
 name: check
@@ -20,61 +20,38 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: "3.x"
-      - name: ruff (syntax errors and undefined names)
+      - name: Install FFmpeg
         run: |
-          python -m pip install -q ruff==0.16.6
-          ruff check . --output-format=github
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      # The tests build the real editor from these packages, so they come first.
+      - name: Install the editor's packages
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Rust format, lint and tests
+        working-directory: rust
+        run: |
+          set -euo pipefail
+          cargo fmt --all --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          cargo test --workspace --locked
+      - name: Build and verify portable kit release
+        run: cargo run --manifest-path rust/Cargo.toml --locked --bin brief-studio -- kit release
       - name: JavaScript parses (node --check)
         run: |
           git ls-files -z '*.js' '*.cjs' '*.mjs' | xargs -0 -n1 node --check
 
-  library:
-    runs-on: ubuntu-latest
+  windows-build:
+    runs-on: windows-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: "3.13"
-      - name: Build and test scene assembly
-        env:
-          PYO3_BUILD_EXTENSION_MODULE: "1"
-        run: |
-          set -euo pipefail
-          cd native
-          cargo fmt --check
-          cargo clippy --locked -- -D warnings
-          cargo test --locked --release --test media
-          cargo build --locked --release
-          cp target/release/libbrief_scenes.so ../library/brief_scenes.abi3.so
-      - name: Check scene drafts, account isolation and sampled media
-        run: |
-          set -euo pipefail
-          export BRIEF_STUDIO_HOME="$(mktemp -d)"
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ffmpeg
-          npm ci --ignore-scripts --no-audit --no-fund
-          python -m pip install --require-hashes -r requirements.txt
-          python build.py --release
-          python studio.py check
-          python studio.py makemigrations --check --dry-run
-          python studio.py test library
-          python tests/release.py "dist/Brief Studio.zip"
-          sha256sum library/brief_scenes.abi3.so
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        with:
-          name: brief-scenes-linux-x64
-          path: library/brief_scenes.abi3.so
-          if-no-files-found: error
-          retention-days: 3
+      - name: Build workspace on Windows
+        working-directory: rust
+        run: cargo build --workspace --locked

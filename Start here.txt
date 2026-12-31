@@ -15,7 +15,7 @@ MAKE A BRIEF
    The Brand button accepts your own logo and dark background.
 3. Write the voiceover, one spoken passage per line. Record or import audio.
    Use Adjust cues to match the timing to your recording.
-   For optional computer voices see Voice tools.
+   For optional computer voices see Local voices in Guide.md.
 4. Save project. Keep the downloaded .brief.json file in your project folder.
    Use Open to continue. The browser does not autosave.
 5. Choose Review → Read through. Read the opening and close together.
@@ -40,7 +40,7 @@ only to an authorized coauthor. It includes recordings, images and notes.
 The PPTX includes speaker notes and sources. Check them before distribution.
 Follow your organization's rules for files, models and confidential material.
 
-A browser MP4 may use Opus audio. For broad playback use the local finishing
-tool to make an AAC master from the Production ZIP. The optional Tools folder
-also supports local voice generation, batch exports and v2 history.
-See Tools/README.md. All core editing works without those tools.
+A browser MP4 may use Opus audio. For broad playback use the optional
+brief-studio program to make an AAC master from the Production ZIP, generate
+local voices, run batch exports or save to local v2 history.
+See Guide.md. All core editing works without it.

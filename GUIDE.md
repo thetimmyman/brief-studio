@@ -54,39 +54,44 @@ When using the optional English Kokoro voice, common currency amounts are expand
 
 ## Optional local tools
 
-These commands run from the Tools directory. Use Python 3.11 or newer. On Windows substitute py for python3. Keep project inputs in their own private folder outside the toolkit. Use a new output name for each run.
+These commands use the `brief-studio` program. It is not in this ZIP. Get the source from https://github.com/thetimmyman/brief-studio, install Rust 1.92 or later and run `cargo install --path rust/crates/library --locked` in that folder. Keep project inputs in their own private folder. Use a new output name for each run.
 
-**File picker.** With Python and Tk, open Studio helper.py. On Windows select a project JSON to narrate with the installed System.Speech voice. On any supported desktop with FFmpeg, select a Production ZIP to create a finished folder beside it. The helper leaves originals in place. Use the CLI if file associations or Tk are unavailable.
+**Single-file shortcut.** Pass one saved project `.json` or Production `.zip` to `brief-studio`, or drop the file onto `brief-studio.exe` on Windows. A `.json` file creates `NAME voiced.json` beside the original (using Windows System.Speech on Windows, or the voice named in `~/.local/share/brief-studio/tools/narrator.json` on Linux and macOS). A `.zip` file creates a `NAME finished` folder beside the original using FFmpeg. Originals stay untouched, and existing outputs are never overwritten. Ctrl+C stops a command and removes its unfinished files.
 
-**Local voices.** Windows desktop voices use Windows PowerShell and System.Speech. For neural speech use an approved local installation of kokoro-onnx and compatible model and voice files. The model files and Python dependencies are separate. The example used kokoro-onnx 0.6.1 and the am_michael voice.
+    brief-studio draft.brief.json
+    brief-studio production.zip
 
-    py voice.py draft.brief.json voiced.json --adapter windows_voice.py --model default
-    python3 voice.py draft.brief.json voiced.json --weights model.onnx --voices voices.bin --model am_michael --speed 1
+**Local voices.** Windows desktop voices use `--windows` with Windows PowerShell and System.Speech. For neural speech install `espeak-ng` (Linux: `espeak-ng` package; macOS: `brew install espeak-ng`; Windows: eSpeak NG installer) and supply local ONNX Runtime, Kokoro model and voice files (`--weights`, `--voices`, `--runtime`, or environment variables `KOKORO_MODEL`, `KOKORO_VOICES`, `KOKORO_RUNTIME`). `brief-studio` finds a standard `espeak-ng` installation automatically; set `--espeak` and `--espeak-data` (or `KOKORO_ESPEAK` and `KOKORO_ESPEAK_DATA`) only for a custom location. The example used Kokoro with the `am_michael` voice.
 
-Open voiced.json in the editor. Use --only opening,decision with the actual scene IDs to limit regeneration. The tool keeps matching manual recordings. Use --replace with --only to deliberately replace a manual recording. Generated speech lives in a private .cache/speech directory by the input. Use --cache to choose a stable private directory across revisions. Keep this cache out of handoffs.
+    brief-studio voice draft.brief.json voiced.json --windows
+    brief-studio voice draft.brief.json voiced.json --weights model.onnx --voices voices.bin --runtime libonnxruntime.so --model am_michael --speed 1
+
+Open voiced.json in the editor. Use `--only opening,decision` with the actual scene IDs to limit regeneration. The tool keeps matching manual recordings. Use `--replace` with `--only` to deliberately replace a manual recording. Generated speech lives in a private `.cache/speech` directory by the input. Use `--cache` to choose a stable private directory across revisions. Keep this cache out of handoffs.
 
 **Finishing.** Install FFmpeg and ffprobe with libx264 and AAC support on PATH. Export the Production ZIP from the editor, then run
 
-    python3 finish.py production.zip cut-01
+    brief-studio finish production.zip cut-01
 
 Check final.mp4, slides.pptx and brief.html in the new folder. frames contains a still from the finished video for each scene. qa.json records duration, stream checks, measured levels and file hashes. The tool checks the deck against the project and normalizes speech before verifying the decoded AAC. Fix the underlying audio if it rejects an export. A successful check still requires human listening.
 
 **Local version history.** Install v2 and Git, configure a local Git author and use a fresh dedicated folder name. Save only to a local, unlinked project. Keep private projects off hosted review services. Replace the quoted prompt and model with the actual nonsecret request and model used.
 
-    python3 finish.py production.zip cut-02 --v2 dock-pilot --message "Revise closing ask" --prompt "Shorten the final slide" --model manual
+    brief-studio finish production.zip cut-02 --v2 dock-pilot --message "Revise closing ask" --prompt "Shorten the final slide" --model manual
 
-The project lives in the Videos folder under your home directory. Run v2 diff there for side-by-side playback and drawings. Read v2 comments before editing. Open src/project.brief.json in Studio, save revisions outside that folder and export a new Production ZIP. Repeat finish.py with the same --v2 name and a fresh output directory. Add --resolves c1 only for an addressed comment. The importer rejects unrelated folders and unsaved changes. If a local save fails, preserve the finished folder and inspect v2 log before retrying. The saved rebuild command remasters the saved video and WAV. New slide content requires a new export.
+The project lives in the Videos folder under your home directory. Run `v2 diff` there for side-by-side playback and drawings. Read `v2 comments` before editing. Open `src/project.brief.json` in Studio, save revisions outside that folder and export a new Production ZIP. Repeat `brief-studio finish` with the same `--v2` name and a fresh output directory. Add `--resolves c1` only for an addressed comment. The importer rejects unrelated folders and unsaved changes. If a local save fails, preserve the finished folder and inspect `v2 log` before retrying. Run `brief-studio rebuild` inside a saved v2 folder to remaster the saved video and WAV. New slide content requires a new export.
 
-**Automation.** With Node.js, Playwright for Node and its Chromium installed, produce.py runs the same editor headlessly. Set CHROMIUM to a compatible browser executable if needed. Node must be able to resolve playwright. The review command works without FFmpeg. The full command accepts the same v2 options as finish.py.
+    brief-studio rebuild
 
-    python3 produce.py draft.brief.json review.zip --review
-    python3 produce.py voiced.json cut-03
-    python3 produce.py draft.brief.json cut-04 --voice kokoro --weights model.onnx --voices voices.bin --speaker am_michael
+**Automation.** With Node.js, Playwright for Node and its Chromium installed, `brief-studio produce` runs the same editor headlessly. It looks for `render.cjs` beside the program or up to three folders above it, so run it from a built checkout as `rust/target/release/brief-studio` and not as an installed copy. Set `CHROMIUM` to a compatible browser executable if needed. Node must be able to resolve `playwright`. The review command works without FFmpeg. The full command accepts the same v2 options as `brief-studio finish`.
+
+    brief-studio produce draft.brief.json review.zip --review
+    brief-studio produce voiced.json cut-03
+    brief-studio produce draft.brief.json cut-04 --voice kokoro --weights model.onnx --voices voices.bin --runtime libonnxruntime.so --speaker am_michael
 
 ## Updating tools and models
 
-Unzip the next release beside the old one. Open a copy of an existing project and test the fictional example before switching. Preserve the old kit with important cuts. Format version 1 is independent of the app release. The editor rejects unknown format versions.
+Unzip the next release beside the old one, and keep a copy of the previous `brief-studio` binary before upgrading. Open a copy of an existing project and test the fictional example before switching. Preserve the old kit with important cuts. Format version 1 is independent of the app release. The editor rejects unknown format versions.
 
-A writing model needs only the JSON example supplied in Writing tools. A reviewer can use the text prompt or watch the review copy. To change speech models, import a new recording or pass a trusted local Python adapter to voice.py with --adapter and --model. The adapter receives one UTF-8 line on stdin, a new output WAV path in argv[1] and the model identifier in argv[2]. Write 24 kHz mono signed PCM16 WAV and exit zero. See windows_voice.py. Use a versioned model identifier when model weights or dependencies change. The cache includes the exact line, adapter bytes and model ID. Built-in Kokoro also hashes both model files, language and speed. Never include executable commands or credentials in project JSON.
+A writing model needs only the JSON example supplied in Writing tools. A reviewer can use the text prompt or watch the review copy. To change speech models, import a new recording or pass a trusted local executable adapter to `brief-studio voice` with `--adapter` and `--model`. The adapter receives one UTF-8 line on stdin, a new output WAV path in argv[1] and the model identifier in argv[2]. Write 24 kHz mono signed PCM16 WAV and exit zero. Use a versioned model identifier when model weights or dependencies change. The cache includes the exact line, adapter bytes and model ID. Built-in Kokoro also hashes both model files, language and speed. Never include executable commands or credentials in project JSON.
 
 Other renderers can consume script.json, build/timeline.json and build/narration.wav from a production export. Times are in seconds, frame numbers start at zero and beat marks are b0, b1 and so on. The original project remains available for edits. Use approved local storage for the entire working folder.

@@ -4,12 +4,17 @@ The source of truth is this repository. The portable editor works offline. The p
 
 ## Build a release
 
-Run from this directory with Node.js, npm and Python 3.11 or newer.
+Run from this directory with Rust 1.92 or later (with Cargo), Node.js and npm.
 
+    cargo install --path rust/crates/library --locked
     npm ci --ignore-scripts --no-audit --no-fund
-    python3 build.py --release
+    brief-studio kit release
 
-The application in dist/Brief Studio.html is standalone. The allowlist in build.py creates dist/Brief Studio.zip with that file, licenses, instructions and optional local tools. The five MP3s are synthetic Kokoro am_michael narration at normal speed, using the exact lines in sample.json. The cover is an AI-generated fictional illustration. Update example/timing.json and all affected audio with any sample script change. Build refuses mismatched example text. Do not package a working folder, a local model, or a project from a real engagement.
+The application in `dist/Brief Studio.html` is standalone. `brief-studio kit release` creates a reproducible `dist/Brief Studio.zip` with that file, `Notices.txt`, `Start here.txt` and `Guide.md`, then checks the archive before printing its SHA-256. Pass `--tools FOLDER` to bundle optional local programs under `Tools/`. Then also change the sentence in `GUIDE.md` that says the program is not in the ZIP. The release check refuses a program that contains the path of your home folder. Rust writes that path into every build unless you replace it:
+
+    RUSTFLAGS="--remap-path-prefix=$HOME=~" cargo build --manifest-path rust/Cargo.toml --release --locked
+
+The five MP3s are synthetic Kokoro `am_michael` narration at normal speed, using the exact lines in `sample.json`. The cover is an AI-generated fictional illustration. Update `example/timing.json` and all affected audio with any sample script change. Build refuses mismatched example text. Do not package a working folder, a local model, or a project from a real engagement.
 
 ## What to change
 
@@ -23,46 +28,57 @@ The application in dist/Brief Studio.html is standalone. The allowlist in build.
 | compare.js | Local blind draft review and content-free scorecards |
 | feedback.js | Offline movie review and cut-specific feedback import |
 | video.js | Audio decoding, frame cache, WebCodecs and MP4 muxing |
-| voice.py | Beat cache, local Kokoro and external adapter protocol |
-| finish.py | Deck readback, audio mastering, final checks, stills and local v2 save |
-| render.cjs, produce.py | Headless export using the same editor as coworkers |
+| render.cjs | Headless browser export using the same editor as coworkers |
+| rust/crates/packet | Production ZIP validation, timeline checks and PowerPoint XML readback |
+| rust/crates/kokoro | Local Kokoro ONNX speech synthesis, `espeak-ng` discovery and phonemization |
+| rust/crates/studio | `voice`, `finish`, `rebuild` and `produce` (narration cache, mastering, stills, local v2 save) |
+| rust/crates/kit | `kit build` and `kit release` (offline editor bundle, reproducible ZIP and release checks) |
+| rust/crates/library | `brief-studio` CLI, single-file shortcut, private library website, accounts, branding and tool bridges |
 
 The external dependencies are pinned in package-lock.json. Keep browser dependencies bundled and notices current. The current MP4 muxer is a pinned legacy library. Substitute a new muxer in video.js and recheck frame timestamps, AAC and Opus before updating the lock. Do not change project schema just to replace an encoder. Preserve the former reader and introduce a migration if the project format changes. Reject files from an unsupported future format. Avoid silently regenerating manual recordings.
 
 ## Verification
 
-Use approved isolated workspaces. Install Playwright in a separate test environment or set NODE_PATH to its module directory. Set CHROMIUM if the bundled browser lacks H.264. The tested combination is Playwright 1.66.0 with desktop Chromium. Tests use synthetic fixtures. Set CUT=1 for the media round trip. Use PREVIOUS only with an older synthetic example having the same IDs and different first and last headlines.
+Install Rust 1.92 or later, Node.js, FFmpeg and Python 3. Python only runs the example writer. Run these checks from this directory. The packages come first, because the tests build the real editor:
 
+    npm ci --ignore-scripts --no-audit --no-fund
+    cargo fmt --manifest-path rust/Cargo.toml --all --check
+    cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets --locked -- -D warnings
+    cargo test --manifest-path rust/Cargo.toml --workspace --locked
+    brief-studio kit release
+    git ls-files -z '*.js' '*.cjs' '*.mjs' | xargs -0 -n1 node --check
     node --test tests/project.cjs tests/drafts.cjs tests/evidence.cjs tests/video.cjs
-    python3 -m unittest discover -s tests
+
+`rust/crates/kit/tests/editor.sha256` records the checksums of the built editor and its notices. Any change to the editor, the example or a bundled package makes that test fail and print the new lines. Look at the change, then replace the file with them.
+
+The browser tests need Playwright, in a separate test environment or found through `NODE_PATH`, and the editor built by the release command above. Set `CHROMIUM` if the bundled browser lacks H.264. They use synthetic fixtures. Set `CUT=1` for the media round trip. It leaves the Production ZIP that the third command finishes. The last command starts a new library with a made-up writer and voice, and drives it through sign-in, writing, playback, notes and exports. Use a fresh destination each time. Use `PREVIOUS` only with an older synthetic example having the same IDs and different first and last headlines.
+
     node tests/automation.cjs
     CUT=1 node tests/browser.cjs
-    python3 finish.py dist/proof/production.zip dist/proof/finished
-    python3 tests/deck.py dist/proof/finished
+    brief-studio finish dist/proof/production.zip dist/proof/finished
+    cargo test --release --locked --manifest-path rust/Cargo.toml -p library --test browser -- --ignored
 
-The tests use a fresh destination for each finished folder. Inspect the browser captures and exported deck at full size. Compare against the final movie frames. Confirm the review copy opens offline and timestamped responses cannot be applied to a different cut. Test a new model with a representative sample before changing any defaults. Inspect the ZIP entries and extract a clean copy outside the source tree. Run the app from the extracted HTML, with network disabled. The private style test accepts STYLE pointing at a local style. Its screenshot and deck must remain outside source control.
+Inspect the browser captures and exported deck at full size. Compare against the final movie frames. Confirm the review copy opens offline and timestamped responses cannot be applied to a different cut. Test a new model with a representative sample before changing any defaults. Inspect the ZIP entries and extract a clean copy outside the source tree. Run the app from the extracted HTML, with network disabled. The private style test accepts `STYLE` pointing at a local style. Its screenshot and deck must remain outside source control.
 
 Export the full narrated example in an interactive desktop browser as well. A headless browser can select a different encoder. The renderer requests software H.264 where supported, falls back to the default encoder when unavailable and stops if a queue or flush stalls. Check the saved movie's frame count and narration against the timeline.
 
 ## Private library
 
-Django supplies authentication, sessions, form validation, CSRF checks, templates and migrations. Waitress serves the app on IPv4 loopback. The data directory lives outside the source tree. Use a disposable directory for development. The local catalog command accepts filesystem paths from the operator. The browser can only upload content or request an account-owned object by its ID.
+The `library` crate runs an `axum` server on IPv4 loopback backed by SQLite (`rusqlite`) and `askama` templates, keeping database compatibility with earlier installations. The data directory lives outside the source tree. Use a disposable directory (`BRIEF_STUDIO_HOME`) for development. The local import command accepts filesystem paths from the operator. The browser can only upload content or request an account-owned object by its ID.
 
-* library/importing.py indexes movie files, validates timing and builds cover frames. library/uploads.py stores browser uploads under random names.
-* library/views.py serves authenticated playback, including byte ranges, thumbnails, companion files and per-cut notes.
-* library/productions.py validates Studio packets with the same timeline and PowerPoint checks as the finishing tool. library/scenes.py samples source clips on request. Keep these files outside the portable ZIP.
-* library/branding.py handles account styles. Use python studio.py set_brand /path/to/team.brief-style.json --user owner to seed an empty profile. The command refuses to overwrite a different default.
-* library/writing.py defines the stage prompts and schemas. library/writer.py and library/narration.py call only operator-configured tools. The editor text and voice adapters live under library/assets. Keep all operator settings and voice caches out of version control. See [the operator guide](WRITING.md).
-* library/accounts.py owns setup, enrollment and access changes. No account is created from an anonymous web request.
-* library/editor.py and library/assets/bridge.js connect the bundled editor to immutable saved revisions. The portable build omits the bridge and blocks connections.
+* `rust/crates/library/src/media.rs` indexes movie files, validates timing, builds cover frames, streams byte ranges and samples source clips on request.
+* `rust/crates/library/src/handlers.rs` serves authenticated playback, uploads, per-cut notes, production ZIP ingestion, revisions and the editor bridge.
+* `rust/crates/library/src/access.rs` and `auth.rs` enforce the route access matrix, session cookies, PBKDF2-SHA256 passwords and one-time activation tokens.
+* `rust/crates/library/src/brand.rs` handles account styles. Use `brief-studio library set-brand` to seed an empty profile without overwriting a different default:
 
-Run these checks in the virtual environment after building. The preview test starts its own short-lived server, creates two fictional accounts and a disposable video, and opens real browser controls. A deterministic adapter exercises writing, revision, one-slide edits and narration with no external inference. It needs Playwright for Node and FFmpeg.
+      brief-studio library set-brand /path/to/team.brief-style.json --user owner
 
-    python studio.py check
-    python studio.py makemigrations --check --dry-run
-    python studio.py test library
-    python tests/preview.py
-    python tests/release.py "dist/Brief Studio.zip"
+* `rust/crates/library/src/cli.rs` implements `serve`, `open`, `init`, `import`, `set-brand` and `password`. Reset a forgotten password and revoke active sessions with:
+
+      brief-studio library password --user owner
+
+* `rust/crates/library/src/writing.rs` defines stage prompts, schema checks and operator-configured writer and narrator calls. Keep operator settings and voice caches out of version control. See [the operator guide](WRITING.md).
+* `library/assets/` holds the browser bridge scripts and stylesheet served with the library editor. The portable build omits the bridge and blocks connections.
 
 ## Improvement cycle
 
@@ -72,4 +88,6 @@ Run these checks in the virtual environment after building. The preview test sta
 4. Review every file in the exact release tree. Distribute only the explicitly built portable kit. Keep private inputs, test captures and service data outside version control.
 5. Record the outcome, remaining limits and a rollback path. Only adopt a change that improves the selected measure and preserves the other checks. Repeat for the next bottleneck.
 
-To refresh the library environment, adjust requirements.in, compile the cross-platform lock with uv pip compile --universal --no-header --generate-hashes requirements.in -o requirements.txt and install into a fresh virtual environment. Preserve a stopped copy of the previous data directory before applying migrations. To roll back, use the previous software and its matching data copy.
+## Updating and rolling back
+
+To update dependencies, edit the relevant `rust/crates/*/Cargo.toml` or `package.json`, refresh `rust/Cargo.lock` or `package-lock.json`, and run the verification commands above. Stop `brief-studio library serve` and copy the data directory (`~/.local/share/brief-studio`, or `BRIEF_STUDIO_HOME`) before installing a new binary. To roll back, stop the new binary and run the previous `brief-studio` binary with its matching data copy.

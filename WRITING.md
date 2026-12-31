@@ -25,31 +25,31 @@ Choose tools approved for your data. A locally running adapter can forward conte
 
 The operator sets up tools outside the repository. The default tools directory is **~/.local/share/brief-studio/tools**. If you set **BRIEF_STUDIO_HOME**, create **tools** under that directory. Restrict the data directory to the OS account running the library. Leave it empty for manual writing.
 
-For an already running local model service that accepts chat completions and JSON Schema on loopback, use the included example.
+For an already running local model service that accepts chat completions and JSON Schema on loopback, place an executable adapter at **tools/writer** (or copy **examples/loopback_writer.py** to **tools/writer.py** if Python is installed).
 
-1. Copy **examples/loopback_writer.py** to **tools/writer.py**.
+1. Place your trusted executable at **tools/writer** (preferred) or **tools/writer.py**.
 2. Create **tools/writer.txt** containing a short display name, such as “Local writer”.
-3. Create **tools/writer.json** with the port and exact model identifier of the service you are authorized to use. Replace both placeholders below. The example accepts ports 1024–65535. It sends directly to the local chat completions endpoint, with no proxy, credentials or redirects.
+3. If using the loopback example, create **tools/writer.json** with the port and exact model identifier of the service you are authorized to use. Replace both placeholders below. The example accepts ports 1024–65535. It sends directly to the local chat completions endpoint, with no proxy, credentials or redirects.
 
        {"port":8080,"model":"your-local-model-id"}
 
 4. Reload **Videos** as the owner. Try a fictional brief. Check each stage, slide order and final timing before using work material. If the service has a different protocol, use your own adapter.
 
-Each request runs the trusted local **writer.py** once using the library Python interpreter, with **tools** as the working directory. Read one UTF-8 JSON object from stdin. Use its **stage**, **messages** and **schema**. Return only the JSON object matching the schema on stdout. The drafting stages are **plan**, **draft**, **review**, an optional **revise** and a fresh **proof** against the evidence. **scene** is a separate one-slide edit. Keep diagnostics and private inputs out of the response. The adapter has 270 seconds per pass. A failed pass does not silently switch services.
+Each request runs the trusted local **tools/writer** executable (or **tools/writer.py**) once, with **tools** as the working directory. Read one UTF-8 JSON object from stdin. Use its **stage**, **messages** and **schema**. Return only the JSON object matching the schema on stdout. The drafting stages are **plan**, **draft**, **review**, an optional **revise** and a fresh **proof** against the evidence. **scene** is a separate one-slide edit. Keep diagnostics and private inputs out of the response. The adapter has 270 seconds per pass. A failed pass does not silently switch services.
 
 ## Connect a local voice
 
-Create **tools/narrator.json** with absolute paths on this machine. The Python environment needs the local speech dependencies described in the [production guide](GUIDE.md). Each speaker must exist in your voice bank. For example, the following file configures one voice.
+Create **tools/narrator.json** with absolute paths on this machine. For built-in Kokoro speech, install `espeak-ng` locally (see the [production guide](GUIDE.md)) and supply your local Kokoro weights, voices file and ONNX Runtime library. Each speaker must exist in your voice bank. `espeak` and `espeak_data` are optional: `brief-studio` finds standard `espeak-ng` installs automatically, and only needs those keys if `espeak-ng` lives in a custom path.
 
     {
-      "python": "/path/to/voice-environment/bin/python",
       "weights": "/path/to/model.onnx",
       "voices": "/path/to/voices.bin",
+      "runtime": "/path/to/libonnxruntime.so",
       "speakers": [{"name":"Sample voice","model":"am_michael"}],
       "speed": 1.03
     }
 
-Use a decimal speed from 1 to 1.5. For a different engine, replace **weights** and **voices** with **adapter**, the absolute path to a trusted Python adapter following the voice.py protocol. A request may include up to 12,000 characters in total and 2,000 per scene. The local **speech** folder caches generated lines by input and model. A newly selected voice applies to subsequent generations. **Regenerate all eligible scenes** replaces generated voices and cue edits. Save a revision first.
+Use a decimal speed from 1 to 1.5. For a different engine, replace **weights**, **voices** and **runtime** with **adapter**, the absolute path to a trusted local executable following the `brief-studio voice` protocol (add an optional **python** interpreter path only if the adapter is a Python script). A request may include up to 12,000 characters in total and 2,000 per scene. The local **speech** folder caches generated lines by input and model. A newly selected voice applies to subsequent generations. **Regenerate all eligible scenes** replaces generated voices and cue edits. Save a revision first.
 
 Move the corresponding configuration out of **tools** and reload to disable a tool. Existing projects remain editable and keep any embedded voice.
 

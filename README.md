@@ -22,25 +22,16 @@ The sample uses a generated illustration, fictional numbers and synthetic voice.
 
 ## Start a local library
 
-Use Python 3.11–3.14, Node.js with npm, FFmpeg and ffprobe. Run these commands in a checkout of this repository. On Windows use Python's py launcher and activate the virtual environment with `.venv\Scripts\activate`.
+Install Rust 1.92 or later (with Cargo), Node.js with npm (to build the editor), FFmpeg and ffprobe. Run these commands in a checkout of this repository.
 
-    python3 -m venv .venv
-    source .venv/bin/activate
-    python -m pip install --require-hashes -r requirements.txt
-    PYO3_BUILD_EXTENSION_MODULE=1 cargo build --manifest-path native/Cargo.toml --release --locked
-    cp native/target/release/libbrief_scenes.so library/brief_scenes.abi3.so
+    cargo install --path rust/crates/library --locked
     npm ci --ignore-scripts --no-audit --no-fund
-    python build.py --release
-    python studio.py start
+    brief-studio kit build
+    brief-studio library serve
 
-The library requires stable Rust and Python 3.11 or newer. The two native build
-commands above are for Linux. On macOS copy `libbrief_scenes.dylib` to the same
-destination. On Windows use PowerShell and run
-`$env:PYO3_BUILD_EXTENSION_MODULE = "1"`, then the same Cargo command, then
-`Copy-Item native/target/release/brief_scenes.dll library/brief_scenes.pyd`.
-Rebuild when the crate changes. The portable editor needs no native module.
+You can also run `cargo build --manifest-path rust/Cargo.toml --release --locked` and call the binary in `rust/target/release/brief-studio`. Rebuild when the Rust code changes. Run `brief-studio library serve` in the checkout, or name the checkout with `--root`. The other library commands work from any folder. The portable editor needs no server.
 
-The browser opens a private setup file. Choose a password for **owner** within an hour. Keep the terminal open while you work. With the server running, use **python studio.py open** to reopen the library or refresh an expired first-time setup link. After setup, sign in at [the local address](http://127.0.0.1:8741/). Use Ctrl+C in the terminal to stop the app.
+The browser opens a private setup file. Choose a password for **owner** within an hour. Keep the terminal open while you work. With the server running, use **brief-studio library open** to reopen the library or refresh an expired first-time setup link. If you forget a password, run **brief-studio library password --user owner** to revoke old sessions and create a fresh one-time setup file. After setup, sign in at [the local address](http://127.0.0.1:8741/). Use Ctrl+C in the terminal to stop the app. It gives open requests five seconds. A second Ctrl+C stops it at once.
 
 **Videos** shows a searchable gallery. Add a local H.264 MP4 up to 512 MB. The library stores a private copy. Choose **Add cut** on a video to keep multiple versions together. Select a cut, pause and write a timestamped note. Click its time to replay, resolve it or download the notes.
 
@@ -58,13 +49,13 @@ The browser opens a private setup file. Choose a password for **owner** within a
 
 The server listens on IPv4 loopback. This application is for a trusted computer. Keep it off public networks. Accounts separate access within the app. Anyone with access to the operating system account or its backups may also have access to local data. Use separate operating system accounts or installations when that boundary matters.
 
-The default data directory is **.local/share/brief-studio** in your home folder. Set **BRIEF_STUDIO_HOME** before running a command to use a different private directory outside the checkout. Keep it consistent when reopening the library. Protect the whole directory, including the database, signing key, setup file and uploaded movies. Stop the app before making a backup. Back up indexed originals separately. There is no hosted sync.
+The default data directory is **.local/share/brief-studio** in your home folder. Set **BRIEF_STUDIO_HOME** before running a command to use a different private directory outside the checkout. Keep it consistent when reopening the library. Protect the whole directory, including the database, signing key, setup file and uploaded movies. Stop the app before making a backup. A library from an earlier version, down to 1.0, opens as it is. Make a backup first, because an older version may not open the library afterwards. Back up indexed originals separately. There is no hosted sync.
 
-Only send the original portable ZIP to someone who wants to create their own briefs. It contains the standalone editor, a fictional example and optional local tools. Your library, downloads, working projects, brand files and final videos belong in private storage. Review copies contain the actual media. Never publish the contents of a working directory or a real project as a software release.
+Only send the original portable ZIP to someone who wants to create their own briefs. It contains the standalone editor, a fictional example and the guide. Your library, downloads, working projects, brand files and final videos belong in private storage. Review copies contain the actual media. Never publish the contents of a working directory or a real project as a software release.
 
 ## Index existing cuts without copying them
 
-The local command accepts a JSON file kept outside this repository. Use absolute paths. Include as many films and cuts as needed. The first cut supplies the cover image. Use a stable key for each film and an optional poster_at offset in seconds.
+The local command accepts a JSON file kept outside this repository. Use absolute paths. Include as many films and cuts as needed. The first cut supplies the cover image. Use a stable key for each film and an optional poster_at offset in seconds. A date can also be 20260115.
 
     [
       {
@@ -88,14 +79,19 @@ The local command accepts a JSON file kept outside this repository. Use absolute
       }
     ]
 
-Run **python studio.py init** for a fresh library, then **python studio.py import_library /absolute/path/to/catalog.json --user owner**. Import only trusted files. Reimporting identical bytes under the same key preserves notes. Distinct movies become separate cuts. Imports are additive. Removing an entry from the manifest leaves its old record in the library. Keep the indexed files in place. If an original moves, update the path and reimport. A changed file will not play under the previous cut's identity.
+Run **brief-studio library init** for a fresh library, then **brief-studio library import** with your manifest:
+
+    brief-studio library init
+    brief-studio library import /absolute/path/to/catalog.json --user owner
+
+Import only trusted files. Reimporting identical bytes under the same key preserves notes. Distinct movies become separate cuts. Imports are additive. Removing an entry from the manifest leaves its old record in the library. Keep the indexed files in place. If an original moves, update the path and reimport. A changed file will not play under the previous cut's identity.
 
 ## Build the portable kit
 
-Only Node.js, npm and Python are needed for a portable build. No account server is required.
+Install Rust 1.92 or later (with Cargo), Node.js and npm for a portable build. No account server is required.
 
+    cargo install --path rust/crates/library --locked
     npm ci --ignore-scripts --no-audit --no-fund
-    python3 build.py --release
-    python3 tests/release.py "dist/Brief Studio.zip"
+    brief-studio kit release
 
-The browser uses bundled dependencies. See Notices.txt in the ZIP for their license texts.
+`brief-studio kit release` builds `dist/Brief Studio.html` and `dist/Notices.txt`, packages a reproducible `dist/Brief Studio.zip`, checks the archive and prints its SHA-256. The browser uses bundled dependencies. See Notices.txt in the ZIP for their license texts.

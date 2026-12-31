@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Add video{% endblock %}
+{% block main %}
+<div class="narrow"><a class="back" href="/">← Videos</a>
+<h1>{% if is_add_cut %}Add a cut{% else %}Add a video{% endif %}</h1>
+<p>{% if is_add_cut %}Keep another version of <strong>{{ film_title }}</strong> alongside the original.{% else %}Add a copy to your private library on this computer.{% endif %}</p>
+<form class="sheet upload" method="post" enctype="multipart/form-data">
+<label for="id_video">Video</label>
+<input type="file" name="video" accept="video/mp4,.mp4" required id="id_video">
+{% if !video_errors.is_empty() %}<ul class="errorlist">{% for err in video_errors %}<li>{{ err }}</li>{% endfor %}</ul>{% endif %}
+<small>MP4 with H.264 video, up to 512 MB</small>
+{% if !is_add_cut %}
+<label for="id_title">Title</label>
+<input type="text" name="title" maxlength="180" value="{{ title_val }}" required id="id_title">
+{% if !title_errors.is_empty() %}<ul class="errorlist">{% for err in title_errors %}<li>{{ err }}</li>{% endfor %}</ul>{% endif %}
+<label for="id_collection">Collection <small>Optional</small></label>
+<input type="text" name="collection" maxlength="90" value="{{ collection_val }}" id="id_collection">
+{% if !collection_errors.is_empty() %}<ul class="errorlist">{% for err in collection_errors %}<li>{{ err }}</li>{% endfor %}</ul>{% endif %}
+{% endif %}
+<label for="id_label">Cut name <small>Optional</small></label>
+<input type="text" name="label" maxlength="100" value="{{ label_val }}" id="id_label">
+{% if !label_errors.is_empty() %}<ul class="errorlist">{% for err in label_errors %}<li>{{ err }}</li>{% endfor %}</ul>{% endif %}
+<div class="inline"><button class="button" id="upload">{% if is_add_cut %}Add cut{% else %}Add video{% endif %}</button>
+<a class="button secondary" href="{{ cancel_href }}">Cancel</a></div>
+</form>
+{% if !is_add_cut %}
+<form class="sheet upload" method="post" action="/produce/" enctype="multipart/form-data">
+<h2>Bring in an editable cut</h2>
+<p>Use a Production ZIP from your offline editor to keep the movie, deck, narration and project together.</p>
+<label for="packet">Brief Studio Production ZIP</label>
+<input type="file" id="packet" name="packet" accept=".zip" required>
+<input type="hidden" name="action" value="import">
+<small>Use only your own trusted exports, up to 512 MB.</small>
+<div class="inline"><button class="button secondary" id="bring">Import production ZIP</button></div>
+</form>
+{% endif %}
+</div>
+{% endblock %}
