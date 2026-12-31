@@ -1,7 +1,7 @@
 /* An owner can explicitly request speech for selected script lines. */
 (() => {
   const voices = JSON.parse($("voiceNames").textContent);
-  const generated = (s) => s.audio?.provider.startsWith("kokoro-v1/") || s.audio?.provider.startsWith("python-v1/");
+  const generated = (s) => /^(kokoro|python|windows)-v1\//.test(s.audio?.provider);
   const available = (s) => s.say.trim() && (!s.audio || generated(s));
   const missing = (s) => available(s) && Project.voice(s) !== "ready";
   const builtIn = $("tts").onclick;

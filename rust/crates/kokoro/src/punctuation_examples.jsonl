@@ -1,0 +1,86 @@
+{"in":"","calls":[],"out":""}
+{"in":"   \n\t ","calls":[],"out":""}
+{"in":"hello","calls":[["hello","ˈh_e_l_l_o"]],"out":"ˈhello "}
+{"in":"Hello world","calls":[["Hello world","ˈh_e_l_l_o w_o_r_l_d"]],"out":"ˈhello world "}
+{"in":"  padded  words  ","calls":[["  padded  words  ","ˈp_a_d_d_e_d w_o_r_d_s"]],"out":"ˈpadded words "}
+{"in":"Hello, world!","calls":[["Hello","ˈh_e_l_l_o"],["world","ˈw_o_r_l_d"]],"out":"ˈhello, ˈworld! "}
+{"in":"Wait... what?!","calls":[["Wait","ˈw_a_i_t"],["what","ˈw_h_a_t"]],"out":"ˈwait... ˈwhat?! "}
+{"in":"Yes; no: maybe.","calls":[["Yes","ˈy_e_s"],["no","ˈn_o"],["maybe","ˈm_a_y_b_e"]],"out":"ˈyes; ˈno: ˈmaybe. "}
+{"in":",","calls":[],"out":", "}
+{"in":"...","calls":[],"out":"... "}
+{"in":"?!","calls":[],"out":"?! "}
+{"in":" - ","calls":[[" - ","ˈ-"]],"out":"ˈ- "}
+{"in":"a,b","calls":[["a","ˈa"],["b","ˈb"]],"out":"ˈa,ˈb "}
+{"in":"3.14 and 2,5","calls":[["3.14 and 2,5","ˈ3_._1_4 a_n_d 2_,_5"]],"out":"ˈ3.14 and 2,5 "}
+{"in":"3. 14","calls":[["3","ˈ3"],["14","ˈ1_4"]],"out":"ˈ3. ˈ14 "}
+{"in":"v1.2.","calls":[["v1.2","ˈv_1_._2"]],"out":"ˈv1.2. "}
+{"in":".5 and 5.","calls":[["5 and 5","ˈ5 a_n_d 5"]],"out":".ˈ5 and 5. "}
+{"in":"1,000,000.","calls":[["1,000,000","ˈ1_,_0_0_0_,_0_0_0"]],"out":"ˈ1,000,000. "}
+{"in":"٣.٤","calls":[["٣","ˈ٣"],["٤","ˈ٤"]],"out":"ˈ٣.ˈ٤ "}
+{"in":"¿Qué? ¡Sí!","calls":[["Qué","ˈq_u_é"],["Sí","ˈs_í"]],"out":"¿ˈqué? ¡ˈsí! "}
+{"in":"well — then…","calls":[["well","ˈw_e_l_l"],["then","ˈt_h_e_n"]],"out":"ˈwell — ˈthen… "}
+{"in":"a-b c--d","calls":[["a-b c--d","ˈa_-_b c_-_-_d"]],"out":"ˈa-b c--d "}
+{"in":"it's don't","calls":[["it's don't","ˈi_t_'_s d_o_n_'_t"]],"out":"ˈit's don't "}
+{"in":"He said \"go\" now","calls":[["He said","ˈh_e s_a_i_d"],["go","ˈg_o"],["now","ˈn_o_w"],["He said go now","ˈh_e s_a_i_d g_o n_o_w"]],"out":"ˈhe said \"go\" now "}
+{"in":"from \"the\" house","calls":[["from","ˈf_r_o_m"],["the","ˈt_h_e"],["house","ˈh_o_u_s_e"],["from the house","ˈf_r_o_m t_h_e h_o_u_s_e"]],"out":"ˈfrom \"the\" house "}
+{"in":"one (two) three","calls":[["one","ˈo_n_e"],["two","ˈt_w_o"],["three","ˈt_h_r_e_e"],["one two three","ˈo_n_e t_w_o t_h_r_e_e"]],"out":"ˈone (two) three "}
+{"in":"one [two] {three} four","calls":[["one","ˈo_n_e"],["two","ˈt_w_o"],["three","ˈt_h_r_e_e"],["four","ˈf_o_u_r"],["one two three four","ˈo_n_e t_w_o t_h_r_e_e f_o_u_r"]],"out":"ˈone [two] {three} four "}
+{"in":"«oui» et ‹non›","calls":[["oui","ˈo_u_i"],["et ‹non›","ˈe_t ‹_n_o_n_›"],["oui et ‹non›","ˈo_u_i e_t ‹_n_o_n_›"]],"out":"«ˈoui» et ‹non› "}
+{"in":"“smart” quotes","calls":[["smart","ˈs_m_a_r_t"],["quotes","ˈq_u_o_t_e_s"],["smart quotes","ˈs_m_a_r_t q_u_o_t_e_s"]],"out":"“ˈsmart” quotes "}
+{"in":"‘single’ quotes here","calls":[["‘single’ quotes here","ˈ‘_s_i_n_g_l_e_’ q_u_o_t_e_s h_e_r_e"]],"out":"ˈ‘single’ quotes here "}
+{"in":"low „quoted” word","calls":[["low „quoted","ˈl_o_w „_q_u_o_t_e_d"],["word","ˈw_o_r_d"],["low „quoted word","ˈl_o_w „_q_u_o_t_e_d w_o_r_d"]],"out":"ˈlow „quoted” word "}
+{"in":"a \"b\" c \"d\" e","calls":[["a","ˈa"],["b","ˈb"],["c","ˈc"],["d","ˈd"],["e","ˈe"],["a b c d e","ˈa b c d e"]],"out":"ˈa \"b\" c \"d\" e "}
+{"in":"a \"b\", c","calls":[["a","ˈa"],["b","ˈb"],["c","ˈc"],["a b","ˈa b"]],"out":"ˈa \"b\", ˈc "}
+{"in":"a, \"b\" c","calls":[["a","ˈa"],["b","ˈb"],["c","ˈc"],["b c","ˈb c"]],"out":"ˈa, \"ˈb\" c "}
+{"in":"\"whole line\"","calls":[["whole line","ˈw_h_o_l_e l_i_n_e"]],"out":"\"ˈwhole line\" "}
+{"in":"( )","calls":[],"out":"( ) "}
+{"in":"x ( y","calls":[["x","ˈx"],["y","ˈy"],["x y","ˈx y"]],"out":"ˈx ( y "}
+{"in":"end \"","calls":[["end","ˈe_n_d"]],"out":"ˈend \" "}
+{"in":"\" start","calls":[["start","ˈs_t_a_r_t"]],"out":"\" ˈstart "}
+{"in":"one\ntwo","calls":[["one","ˈo_n_e"],["two","ˈt_w_o"]],"out":"ˈone \nˈtwo "}
+{"in":"one.\n\n  \ntwo!","calls":[["one","ˈo_n_e"],["two","ˈt_w_o"]],"out":"ˈone. \nˈtwo! "}
+{"in":"\r\none\r\ntwo\r\n","calls":[["one","ˈo_n_e"],["two","ˈt_w_o"]],"out":"ˈone \nˈtwo "}
+{"in":"a \"b\"\nc (d) e","calls":[["a","ˈa"],["b","ˈb"],["c","ˈc"],["d","ˈd"],["e","ˈe"],["a b","ˈa b"],["c d e","ˈc d e"]],"out":"ˈa \"b\" \nˈc (d) e "}
+{"in":"tab\there , and there","calls":[["tab\there","ˈt_a_b h_e_r_e"],["and there","ˈa_n_d t_h_e_r_e"]],"out":"ˈtab here , ˈand there "}
+{"in":"non breaking , space","calls":[["non breaking","ˈn_o_n b_r_e_a_k_i_n_g"],["space","ˈs_p_a_c_e"]],"out":"ˈnon breaking , ˈspace "}
+{"in":"50% off: $19.99!","calls":[["50% off","ˈ5_0_% o_f_f"],["$19.99","ˈ$_1_9_._9_9"]],"out":"ˈ50% off: ˈ$19.99! "}
+{"in":"see http://x.test/a.b","calls":[["see http","ˈs_e_e h_t_t_p"],["//x","ˈ/_/_x"],["test/a","ˈt_e_s_t_/_a"],["b","ˈb"]],"out":"ˈsee http:ˈ//x.ˈtest/a.ˈb "}
+{"in":"no.1","calls":[["no","ˈn_o"],["1","ˈ1"]],"out":"ˈno.ˈ1 "}
+{"in":"A.M. 10:30","calls":[["A","ˈa"],["M","ˈm"],["10","ˈ1_0"],["30","ˈ3_0"]],"out":"ˈa.ˈm. ˈ10:ˈ30 "}
+{"in":"trailing comma,","calls":[["trailing comma","ˈt_r_a_i_l_i_n_g c_o_m_m_a"]],"out":"ˈtrailing comma, "}
+{"in":", leading comma","calls":[["leading comma","ˈl_e_a_d_i_n_g c_o_m_m_a"]],"out":", ˈleading comma "}
+{"in":"bonjour","calls":[["bonjour"," (fr)b_ɔ̃_ʒ_ˈu_ʁ(en-us) "]],"out":"bɔ̃ʒˈuʁ "}
+{"in":"ok","calls":[["ok","(en)"]],"out":""}
+{"in":"ok, go","calls":[["ok","(en)"],["go","ɡ_ˈoʊ"]],"out":", ɡˈoʊ "}
+{"in":"ok go","calls":[["ok go","oʊ_k_ˈeɪ\nɡ_ˈoʊ"]],"out":"oʊkˈeɪ ɡˈoʊ "}
+{"in":"ok  go","calls":[["ok  go","a  b"]],"out":"a b "}
+{"in":"w x","calls":[["w x","a    b"]],"out":"a  b "}
+{"in":"under","calls":[["under","a__b___c_ d_"]],"out":"abc d "}
+{"in":"gap","calls":[["gap","a (x) b"]],"out":"a  b "}
+{"in":"blank","calls":[["blank","   "]],"out":""}
+{"in":"blank, next","calls":[["blank",""],["next","n_ˈɛ_k_s_t"]],"out":", nˈɛkst "}
+{"in":"say \"a b\" now","calls":[["say","s_ˈeɪ"],["a b","ˈeɪ b_ˈiː"],["now","n_ˈaʊ"],["say a b now","s_eɪ ə b_iː n_aʊ"]],"out":"seɪ \"ə biː\" naʊ "}
+{"in":"say \"hi\" now","calls":[["say","s_ˈeɪ"],["hi","h_ˈaɪ"],["now","n_ˈaʊ"],["say hi now","s_eɪ haɪ_naʊ"]],"out":"sˈeɪ \"hˈaɪ\" nˈaʊ "}
+{"in":"say \"hi\" now,  then","calls":[["say","A"],["hi","B"],["now","C"],["then","D"],["say hi now","x y z w"]],"out":"A \"B\" C,  D "}
+{"in":"\"a\" b","calls":[["a","ˈeɪ"],["b","b_ˈiː"],["a b","ɐ b_ˈiː"]],"out":"\"ɐ\" bˈiː "}
+{"in":"a (b), c (d)","calls":[["a","1"],["b","2"],["c","3"],["d","4"],["a b","5 6"],["c d","7 8 9"]],"out":"5 (6), 3 (4) "}
+{"in":"lead","calls":[["lead","(en) a"]],"out":" a "}
+{"in":"tail","calls":[["tail","a (en)"]],"out":"a  "}
+{"in":"pair","calls":[["pair","a () b"]],"out":"a () b "}
+{"in":"open","calls":[["open","a (b c"]],"out":"a (b c "}
+{"in":"gu","calls":[["gu","a_ _b"]],"out":"a b "}
+{"in":"go, ok","calls":[["go","ɡ_ˈoʊ"],["ok","(en)"]],"out":"ɡˈoʊ, "}
+{"in":"go,ok","calls":[["go","ɡ_ˈoʊ"],["ok","(en)"]],"out":"ɡˈoʊ, "}
+{"in":"a, ok; b","calls":[["a","ˈeɪ"],["ok","(en)"],["b","b_ˈiː"]],"out":"ˈeɪ,; bˈiː "}
+{"in":"a\"b","calls":[["a","ˈeɪ"],["b","b_ˈiː"],["a b","ɐ b_ˈiː"]],"out":"ɐ\"bˈiː "}
+{"in":"one two \"three\" four five","calls":[["one two","w_ʌ_n t_uː"],["three","θ_ɹ_iː"],["four five","f_oːɹ f_aɪ_v"],["one two three four five","W T H F V"]],"out":"W T \"H\" F V "}
+{"in":"a \"b\" c\nd \"e\"","calls":[["a","1"],["b","2"],["c","3"],["d","4"],["e","5"],["a b c","x y z"],["d e","p q"]],"out":"x \"y\" z \np \"q\" "}
+{"in":"Hello, world!","calls":[["Hello","h_ə_l_ˈoʊ"],["world","w_ˈɜː_l_d"]],"out":"həlˈoʊ, wˈɜːld! "}
+{"in":"Dr. Smith arrived at 10:30 a.m.","calls":[["Dr","d_ˈɑː_k_t_ɚ"],["Smith arrived at 10","s_m_ˈɪ_θ ɚ_ɹ_ˈaɪ_v_d æ_t t_ˈɛ_n"],["30 a","θ_ˈɜː_ɾ_i_ ˈeɪ"],["m","ˈɛ_m"]],"out":"dˈɑːktɚ. smˈɪθ ɚɹˈaɪvd æt tˈɛn:θˈɜːɾi ˈeɪ.ˈɛm. "}
+{"in":"He said \"go\" now.","calls":[["He said","h_iː s_ˈɛ_d"],["go","ɡ_ˈoʊ"],["now","n_ˈaʊ"],["He said go now","h_iː s_ˈɛ_d ɡ_ˌoʊ n_ˈaʊ"]],"out":"hiː sˈɛd \"ɡˌoʊ\" nˈaʊ. "}
+{"in":"The \"new\" plan (draft two) is ready.","calls":[["The","ð_ə"],["new","n_ˈuː"],["plan","p_l_ˈæ_n"],["draft two","d_ɹ_ˈæ_f_t t_ˈuː"],["is ready","ɪ_z ɹ_ˈɛ_d_i"],["The new plan draft two is ready","ð_ə n_ˈuː p_l_ˈæ_n d_ɹ_ˈæ_f_t t_ˈuː ɪ_z ɹ_ˈɛ_d_i"]],"out":"ðə \"nˈuː\" plˈæn (dɹˈæft tˈuː) ɪz ɹˈɛdi. "}
+{"in":"Costs rose 12.5% to $4.2 million in 2026.","calls":[["Costs rose 12.5% to $4.2 million in 2026","k_ˈɔ_s_t_s ɹ_ˈoʊ_z t_w_ˈɛ_l_v p_ɔɪ_n_t f_ˈaɪ_v p_ɚ_s_ˈɛ_n_t t_ə d_ˈɑː_l_ɚ f_ˈɔːɹ p_ɔɪ_n_t t_ˈuː m_ˈɪ_l_iə_n ɪ_n t_ˈuː θ_ˈaʊ_z_ə_n_d t_w_ˈɛ_n_t_i s_ˈɪ_k_s"]],"out":"kˈɔsts ɹˈoʊz twˈɛlv pɔɪnt fˈaɪv pɚsˈɛnt tə dˈɑːlɚ fˈɔːɹ pɔɪnt tˈuː mˈɪliən ɪn tˈuː θˈaʊzənd twˈɛnti sˈɪks. "}
+{"in":"Wait... what?! Really — yes.","calls":[["Wait","w_ˈeɪ_t"],["what","w_ˌʌ_t"],["Really","ɹ_ˈiə_l_i"],["yes","j_ˈɛ_s"]],"out":"wˈeɪt... wˌʌt?! ɹˈiəli — jˈɛs. "}
+{"in":"First line.\nSecond line","calls":[["First line","f_ˈɜː_s_t l_ˈaɪ_n"],["Second line","s_ˈɛ_k_ə_n_d l_ˈaɪ_n"]],"out":"fˈɜːst lˈaɪn. \nsˈɛkənd lˈaɪn "}
+{"in":"The word bonjour is French; déjà vu, too.","calls":[["The word bonjour is French","ð_ə w_ˈɜː_d b_ɔː_n_ʒ_ˈʊ_ɹ ɪ_z f_ɹ_ˈɛ_n_tʃ"],["déjà vu","d_ˌeɪ_ʒ_ɑː v_ˈuː"],["too","t_ˈuː"]],"out":"ðə wˈɜːd bɔːnʒˈʊɹ ɪz fɹˈɛntʃ; dˌeɪʒɑː vˈuː, tˈuː. "}
+{"in":"¿Cómo estás?","calls":[["Cómo estás","k_ə_m_ˈoʊ ɛ_s_t_ˈɑː_z"]],"out":"¿kəmˈoʊ ɛstˈɑːz? "}
