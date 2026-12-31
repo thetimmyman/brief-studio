@@ -52,6 +52,16 @@ if (el("gallery")) {
   el("search").oninput = el("collection").onchange = el("sort").onchange = filter;
   filter();
 }
+if (el("chapterTab")) {
+  const tabs = (notes) => {
+    el("notesTab").setAttribute("aria-pressed", String(notes));
+    el("chapterTab").setAttribute("aria-pressed", String(!notes));
+    el("notes").hidden = !notes;
+    el("chapters").hidden = notes;
+  };
+  el("chapterTab").onclick = () => tabs(false);
+  el("notesTab").onclick = () => tabs(true);
+}
 if (el("screen")) {
   const v = el("screen");
   const chapters = Array.from(document.querySelectorAll(".chapter"));
@@ -76,17 +86,6 @@ if (el("screen")) {
     held = !!el("note").value.trim();
     if (!held) tick();
   };
-  const tabs = (notes) => {
-    if (!el("chapters")) return;
-    el("notesTab").setAttribute("aria-pressed", String(notes));
-    el("chapterTab").setAttribute("aria-pressed", String(!notes));
-    el("notes").hidden = !notes;
-    el("chapters").hidden = notes;
-  };
-  if (el("chapterTab")) {
-    el("chapterTab").onclick = () => tabs(false);
-    el("notesTab").onclick = () => tabs(true);
-  }
   for (const b of document.querySelectorAll("[data-seek]"))
     b.onclick = () => {
       v.currentTime = Number(b.dataset.seek);

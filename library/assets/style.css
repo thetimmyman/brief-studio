@@ -608,6 +608,39 @@ video {
   border-radius: 12px;
   max-height: 69vh;
 }
+.lost {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 12px;
+  aspect-ratio: 16 / 9;
+  padding: 28px max(28px, 50% - 280px);
+  border-radius: 12px;
+  background: #061625;
+  color: #d3dee6;
+}
+.lost h2 {
+  color: white;
+  font-size: 24px;
+}
+.command {
+  display: block;
+  max-width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  background: #eef2f6;
+}
+.lost .command {
+  background: #0a2233;
+  border: 1px solid #35536a;
+  color: white;
+}
+.lost .button {
+  margin-top: 8px;
+}
 .switch {
   gap: 8px;
   flex-wrap: wrap;
@@ -661,6 +694,21 @@ video {
 .document b,
 .edit {
   color: var(--green);
+}
+.document.gone {
+  color: var(--muted);
+  background: none;
+}
+.document.gone b {
+  color: #a12c2a;
+}
+.lostfiles {
+  margin-top: 14px;
+}
+.lostpage {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
 }
 .rail {
   max-height: max(480px, 75vh);
@@ -719,6 +767,9 @@ video {
 .chapter + .chapter {
   border-top: 1px solid var(--line);
 }
+.help:first-child {
+  border-top: 0;
+}
 .note form {
   justify-content: space-between;
   margin-bottom: 8px;
@@ -751,7 +802,8 @@ video {
   margin-top: 6px;
   color: var(--muted);
 }
-.chapter:is(.current, :hover) {
+.chapter.current,
+button.chapter:hover {
   background: var(--hover);
 }
 @media (min-width: 1450px) {

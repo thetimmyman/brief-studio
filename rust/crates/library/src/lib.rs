@@ -8,6 +8,7 @@ pub mod db;
 pub mod error;
 pub mod handlers;
 pub mod media;
+pub mod moved;
 pub mod stop;
 pub mod templates;
 pub mod writing;

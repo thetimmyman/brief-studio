@@ -62,6 +62,12 @@ mod program {
         assert!(reset.status.success(), "{}", said(&reset.stderr));
         assert!(said(&reset.stdout).starts_with("Choose a new password for owner"));
 
+        let find = |folder| home.run(&["library", "find-moved", "--dry-run", folder]);
+        let all = "Every film and file is in its place.";
+        assert_eq!(said(&find(".").stdout), all);
+        assert_eq!(said(&find("films").stderr), "Could not find films.");
+        assert!(!find("films").status.success());
+
         // Nothing listens on this port.
         let open = home.run(&["library", "open", "--no-browser", "--port", "1024"]);
         assert_eq!(

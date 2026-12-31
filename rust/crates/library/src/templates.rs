@@ -5,6 +5,7 @@ use axum::response::{IntoResponse, Response};
 
 use crate::db::User;
 use crate::error::LibraryError;
+use crate::media::FileProblem;
 
 #[derive(Default)]
 pub struct BaseCtx {
@@ -76,6 +77,7 @@ pub struct CutPill {
 }
 
 pub struct DocView {
+    pub problem: Option<FileProblem>,
     pub id: String,
     pub suffix: String,
     pub label: String,
@@ -98,6 +100,7 @@ pub struct ChapterView {
 }
 
 pub struct DeliveryPartView {
+    pub problem: Option<FileProblem>,
     pub key: &'static str,
     pub label: &'static str,
     pub badge: &'static str,
@@ -124,7 +127,14 @@ pub struct WatchTemplate {
     pub cut_version: String,
     pub allow_reuse: bool,
     pub capture_failed: bool,
+    /// Set if the film does not play, with the name of its file.
+    pub problem: Option<FileProblem>,
+    pub file_name: String,
+    /// Whether one of the listed files does not open.
+    pub files_lost: bool,
     pub production_id: Option<String>,
+    /// The same production, if the editor can open it.
+    pub editable_id: Option<String>,
     pub downloads: Vec<DeliveryPartView>,
     pub prior: Vec<PriorProductionView>,
     pub cuts: Vec<CutPill>,
@@ -213,6 +223,14 @@ pub struct RevisionsTemplate {
 #[template(path = "expired.html")]
 pub struct ExpiredTemplate {
     pub base: BaseCtx,
+}
+
+#[derive(Template)]
+#[template(path = "lost.html")]
+pub struct LostTemplate {
+    pub base: BaseCtx,
+    pub label: String,
+    pub problem: FileProblem,
 }
 
 pub fn render_html<T: Template>(tmpl: &T, status: StatusCode) -> Result<Response, LibraryError> {

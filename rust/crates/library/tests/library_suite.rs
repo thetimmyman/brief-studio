@@ -44,6 +44,7 @@ mod library_tests {
     use library::db::{self, Database, SessionPayload, User};
     use library::error::LibraryError;
     use library::media::{ProcessRunner, intervals, note_indices, run_command_pg_sync, soundtrack};
+    use library::moved::find_moved_cli;
     use library::writing::request_for;
 
     const TEST_PORT: u16 = 8741;
@@ -4475,5 +4476,511 @@ window.BRIEF_EDITOR = true;
                 .unwrap()
                 .is_none()
         );
+    }
+
+    // ---------------------------------------------------------------------------
+    // 10. Films after a restart, and after a move to another folder
+    // ---------------------------------------------------------------------------
+
+    /// A library with one film: one cut and one companion file, both in `folder`.
+    struct Shelf {
+        app: TestApp,
+        folder: TempDir,
+        cookie: String,
+        watch: String,
+        runner: Arc<MockRunner>,
+    }
+
+    impl Shelf {
+        async fn new() -> Self {
+            let runner = default_media_runner();
+            let app = TestApp::new(runner.clone());
+            let owner = app.create_user("owner", None, true);
+            let cookie = app.session_cookie_for(&owner);
+            // A given folder can be a link itself, as /tmp is on some systems.
+            let folder = TempDir::new().unwrap();
+            fs::write(folder.path().join("harbor.mp4"), sample_mp4_bytes(2048)).unwrap();
+            fs::write(folder.path().join("slides.pdf"), b"%PDF-1.7 berth plan").unwrap();
+            let mut shelf = Self {
+                app,
+                folder,
+                cookie,
+                watch: String::new(),
+                runner,
+            };
+            shelf.import();
+            let (_, _, home) = shelf.app.get("/", Some(&shelf.cookie)).await;
+            shelf.watch = extract_link(&String::from_utf8(home).unwrap(), "/watch/");
+            shelf
+        }
+
+        fn import(&self) {
+            let catalog = self.folder.path().join("catalog.json");
+            let films = json!([{
+                "key": "quay",
+                "title": "Quay review",
+                "date": "2027-02-14",
+                "cuts": [{
+                    "path": self.path("harbor.mp4"),
+                    "label": "Main",
+                    "chapters": [{"start": 0, "title": "Opening", "text": "Weekly review."}]
+                }],
+                "files": [{"path": self.path("slides.pdf"), "label": "Slides"}]
+            }]);
+            fs::write(&catalog, films.to_string()).unwrap();
+            let limit = Duration::from_secs(5);
+            let db = &self.app.state.db;
+            import_manifest_cli(db, &catalog, "owner", limit, self.runner.as_ref()).unwrap();
+        }
+
+        fn path(&self, name: &str) -> PathBuf {
+            self.folder.path().join(name)
+        }
+
+        async fn status(&self, url: &str) -> StatusCode {
+            self.app.get(url, Some(&self.cookie)).await.0
+        }
+
+        async fn page(&self) -> String {
+            let (status, _, body) = self.app.get(&self.watch, Some(&self.cookie)).await;
+            assert_eq!(status, StatusCode::OK);
+            String::from_utf8(body).unwrap()
+        }
+
+        fn movie_url(&self) -> String {
+            self.watch.replace("/watch/", "/movie/")
+        }
+
+        fn file_url(&self) -> String {
+            let id: String = self.read("SELECT id FROM library_attachment");
+            let id = uuid::Uuid::parse_str(&id).unwrap();
+            format!("/file/{}/", id.hyphenated())
+        }
+
+        fn read<T: rusqlite::types::FromSql>(&self, sql: &str) -> T {
+            let db = &self.app.state.db;
+            db.run_sync(|c| Ok(c.query_row(sql, [], |r| r.get(0))?))
+                .unwrap()
+        }
+
+        /// Changes one part of every stored `device:inode:size:time`.
+        fn change_stored(&self, part: usize, value: &str) {
+            for table in ["library_cut", "library_attachment"] {
+                let stored: String = self.read(&format!("SELECT fingerprint FROM {table}"));
+                let mut parts: Vec<&str> = stored.split(':').collect();
+                assert_eq!(parts.len(), 4, "{stored}");
+                assert_ne!(parts[part], value);
+                parts[part] = value;
+                let changed = parts.join(":");
+                let sql = format!("UPDATE {table} SET fingerprint = ?1");
+                let db = &self.app.state.db;
+                db.run_sync(|c| Ok(c.execute(&sql, [&changed])?)).unwrap();
+            }
+        }
+    }
+
+    /// A disk can get another device number at every start of the computer.
+    #[tokio::test]
+    async fn films_and_files_open_after_the_device_number_changed() {
+        let shelf = Shelf::new().await;
+        shelf.change_stored(0, "987654");
+        assert_eq!(shelf.status(&shelf.movie_url()).await, StatusCode::OK);
+        assert_eq!(shelf.status(&shelf.file_url()).await, StatusCode::OK);
+        let scenes = shelf.watch.replace("/watch/", "/scenes/");
+        let (status, _, _) = shelf.app.post_form(&scenes, Some(&shelf.cookie), &[]).await;
+        assert_eq!(status, StatusCode::OK);
+
+        // The cover is still known, so the new import only reads the length and size.
+        let before = shelf.runner.count();
+        shelf.import();
+        assert_eq!(shelf.runner.count(), before + 1);
+    }
+
+    #[tokio::test]
+    async fn films_and_files_with_another_inode_size_or_time_stay_closed() {
+        for part in 1..4 {
+            let shelf = Shelf::new().await;
+            shelf.change_stored(part, "7");
+            let not_found = StatusCode::NOT_FOUND;
+            assert_eq!(shelf.status(&shelf.movie_url()).await, not_found, "{part}");
+            assert_eq!(shelf.status(&shelf.file_url()).await, not_found, "{part}");
+        }
+    }
+
+    impl Shelf {
+        /// Runs the command beside the open library, the way a person does.
+        fn find_moved(&self, folder: &Path, dry_run: bool) -> String {
+            let db = Database::open(&self.app.state.config.db_path()).unwrap();
+            let mut said = Vec::new();
+            find_moved_cli(&db, &[folder.to_path_buf()], dry_run, &mut said).unwrap();
+            String::from_utf8(said).unwrap()
+        }
+
+        /// Every stored path and fingerprint.
+        fn stored(&self) -> String {
+            self.read(
+                "SELECT group_concat(path || ' ' || fingerprint, char(10)) FROM (
+                    SELECT path, fingerprint FROM library_cut
+                    UNION ALL SELECT path, fingerprint FROM library_attachment
+                    UNION ALL SELECT path, fingerprint FROM library_production)",
+            )
+        }
+    }
+
+    /// The path the library stores for a file.
+    fn canonical(path: &Path) -> String {
+        fs::canonicalize(path).unwrap().display().to_string()
+    }
+
+    #[tokio::test]
+    async fn moved_films_and_files_open_again() {
+        let shelf = Shelf::new().await;
+        let target = TempDir::new().unwrap();
+        let shelf_was = canonical(shelf.folder.path());
+        let new_home = target.path().join("2027/exports");
+        fs::create_dir_all(&new_home).unwrap();
+        fs::write(new_home.join("another film.mp4"), sample_mp4_bytes(2047)).unwrap();
+        fs::rename(shelf.path("harbor.mp4"), new_home.join("harbor.mp4")).unwrap();
+        fs::remove_file(shelf.path("slides.pdf")).unwrap();
+        assert_eq!(
+            shelf.status(&shelf.movie_url()).await,
+            StatusCode::NOT_FOUND
+        );
+
+        let film = canonical(&new_home.join("harbor.mp4"));
+        let lines = format!(
+            "Quay review\n  Cut \"Main\": found at {film}\n  \
+             File \"Slides\": not found. It was at {shelf_was}/slides.pdf\n\n\
+             Found 1 of 1 cut and 0 of 1 file.\n"
+        );
+        let before = shelf.stored();
+        assert_eq!(
+            shelf.find_moved(target.path(), true),
+            format!("{lines}This was a trial. Run the command without --dry-run to save this.\n")
+        );
+        assert_eq!(shelf.stored(), before);
+
+        assert_eq!(
+            shelf.find_moved(target.path(), false),
+            format!(
+                "{lines}Saved. Reload the library page if it is open.\n\
+                 For the rest, run this again with the folder they are in now.\n"
+            )
+        );
+        assert_eq!(shelf.status(&shelf.movie_url()).await, StatusCode::OK);
+
+        fs::write(target.path().join("slides.pdf"), b"%PDF-1.7 berth plan").unwrap();
+        let said = shelf.find_moved(target.path(), false);
+        assert!(said.contains("\nFound 1 of 1 file.\nSaved."), "{said}");
+        assert_eq!(shelf.status(&shelf.file_url()).await, StatusCode::OK);
+        assert_eq!(
+            shelf.find_moved(target.path(), false),
+            "Every film and file is in its place.\n"
+        );
+    }
+
+    #[tokio::test]
+    async fn of_two_copies_the_one_with_the_old_name_wins() {
+        let shelf = Shelf::new().await;
+        let target = TempDir::new().unwrap();
+        for name in ["a/copy of harbor.mp4", "b/harbor.mp4", "c/harbor.mp4"] {
+            let path = target.path().join(name);
+            fs::create_dir(path.parent().unwrap()).unwrap();
+            fs::copy(shelf.path("harbor.mp4"), path).unwrap();
+        }
+        fs::remove_file(shelf.path("harbor.mp4")).unwrap();
+        shelf.find_moved(target.path(), false);
+        let path: String = shelf.read("SELECT path FROM library_cut");
+        assert_eq!(path, canonical(&target.path().join("b/harbor.mp4")));
+
+        // Without the old name, any copy will do.
+        fs::remove_dir_all(target.path().join("b")).unwrap();
+        fs::remove_dir_all(target.path().join("c")).unwrap();
+        shelf.find_moved(target.path(), false);
+        let path: String = shelf.read("SELECT path FROM library_cut");
+        assert_eq!(path, canonical(&target.path().join("a/copy of harbor.mp4")));
+    }
+
+    #[tokio::test]
+    async fn other_content_is_never_taken_for_a_moved_film() {
+        let shelf = Shelf::new().await;
+        let target = TempDir::new().unwrap();
+        let mut other = sample_mp4_bytes(2048);
+        other[1500] ^= 1;
+        fs::write(target.path().join("harbor.mp4"), &other).unwrap();
+        // The page offers a file by its ending, so the same text under another one is no match.
+        fs::rename(shelf.path("slides.pdf"), target.path().join("slides.txt")).unwrap();
+        fs::write(shelf.path("harbor.mp4"), &other).unwrap();
+        let before = shelf.stored();
+
+        let said = shelf.find_moved(target.path(), false);
+        let film = canonical(&shelf.path("harbor.mp4"));
+        assert!(
+            said.contains(&format!(
+                "Cut \"Main\": not found. The file at {film} has other content now"
+            )),
+            "{said}"
+        );
+        assert!(
+            said.contains("Found 0 of 1 cut and 0 of 1 file.\nNothing was changed."),
+            "{said}"
+        );
+        assert_eq!(shelf.stored(), before);
+        assert_eq!(
+            shelf.status(&shelf.movie_url()).await,
+            StatusCode::NOT_FOUND
+        );
+    }
+
+    /// A restored backup holds the same film at the same place, but as a new file.
+    #[tokio::test]
+    async fn the_same_film_in_its_old_place_opens_again() {
+        let shelf = Shelf::new().await;
+        let empty = TempDir::new().unwrap();
+        let film = shelf.path("harbor.mp4");
+        fs::copy(&film, shelf.path("restored")).unwrap();
+        fs::rename(shelf.path("restored"), &film).unwrap();
+        assert_eq!(
+            shelf.status(&shelf.movie_url()).await,
+            StatusCode::NOT_FOUND
+        );
+        let said = shelf.find_moved(empty.path(), false);
+        let film = canonical(&film);
+        assert!(
+            said.contains(&format!("Cut \"Main\": still at {film}\n")),
+            "{said}"
+        );
+        assert_eq!(shelf.status(&shelf.movie_url()).await, StatusCode::OK);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_search_follows_no_links_and_skips_hidden_folders() {
+        use std::os::unix::fs::symlink;
+        let shelf = Shelf::new().await;
+        let (target, outside) = (TempDir::new().unwrap(), TempDir::new().unwrap());
+        let film = outside.path().join("harbor.mp4");
+        fs::rename(shelf.path("harbor.mp4"), &film).unwrap();
+        symlink(&film, target.path().join("harbor.mp4")).unwrap();
+        symlink(outside.path(), target.path().join("folder")).unwrap();
+        symlink(target.path(), target.path().join("circle")).unwrap();
+        symlink(&film, shelf.path("harbor.mp4.old")).unwrap();
+        fs::create_dir(target.path().join(".trash")).unwrap();
+        fs::copy(&film, target.path().join(".trash/harbor.mp4")).unwrap();
+        // A copy on another disk with a link in the old place: the folder must be named.
+        fs::copy(&film, outside.path().join("copy.mp4")).unwrap();
+        symlink(outside.path().join("copy.mp4"), shelf.path("harbor.mp4")).unwrap();
+        let before = shelf.stored();
+        let said = shelf.find_moved(target.path(), false);
+        assert!(said.contains("Found 0 of 1 cut."), "{said}");
+        assert_eq!(shelf.stored(), before);
+
+        // A folder that is named may be a link or hidden.
+        let said = shelf.find_moved(&target.path().join("folder"), false);
+        assert!(said.contains("Found 1 of 1 cut."), "{said}");
+        let path: String = shelf.read("SELECT path FROM library_cut");
+        assert_eq!(path, canonical(&film));
+    }
+
+    /// The library has no checksum of a production ZIP. It knows the project and the movie in it.
+    #[tokio::test]
+    async fn a_moved_production_is_known_by_its_project_and_movie() {
+        let shelf = Shelf::new().await;
+        let movie = sample_mp4_bytes(1024);
+        let packet = build_valid_production_zip("Pilot one", &movie);
+        let (status, _, body) = shelf
+            .app
+            .post_multipart(
+                "/produce/",
+                Some(&shelf.cookie),
+                &[],
+                &[("packet", "production.zip", "application/zip", &packet)],
+            )
+            .await;
+        assert_eq!(status, StatusCode::CREATED);
+        let made: Value = serde_json::from_slice(&body).unwrap();
+        let assemble = made["source"].as_str().unwrap().to_owned();
+        let stored: String = shelf.read("SELECT path FROM library_production");
+        fs::remove_file(&stored).unwrap();
+
+        // The same size, but another project, another movie, or no production at all.
+        let target = TempDir::new().unwrap();
+        let mut other_movie = movie.clone();
+        other_movie[900] ^= 1;
+        let others = [
+            build_valid_production_zip("Pilot two", &movie),
+            build_valid_production_zip("Pilot one", &other_movie),
+            vec![b'x'; packet.len()],
+        ];
+        for (i, bytes) in others.iter().enumerate() {
+            assert_eq!(bytes.len(), packet.len());
+            fs::write(target.path().join(format!("{i}.zip")), bytes).unwrap();
+        }
+        let said = shelf.find_moved(target.path(), false);
+        assert!(said.contains("Pilot one\n  Production ZIP of 20"), "{said}");
+        assert!(said.contains("Found 0 of 1 production ZIP."), "{said}");
+
+        fs::write(target.path().join("production.zip"), &packet).unwrap();
+        let said = shelf.find_moved(target.path(), false);
+        assert!(said.contains("Found 1 of 1 production ZIP."), "{said}");
+        assert_eq!(shelf.status(&assemble).await, StatusCode::OK);
+    }
+
+    #[tokio::test]
+    async fn a_library_that_changed_during_the_search_keeps_every_place() {
+        let shelf = Shelf::new().await;
+        let db = &shelf.app.state.db;
+        let files = db.run_sync(|c| db::list_recorded_files(c)).unwrap();
+        assert_eq!(files.len(), 2);
+        shelf.change_stored(3, "7");
+        let changed = shelf.stored();
+        let found: Vec<_> = files
+            .iter()
+            .map(|file| (file, ("/new/place".to_owned(), "1:2:3:4".to_owned())))
+            .collect();
+        let saved = db.run_sync(|c| db::save_new_places(c, &found));
+        assert!(matches!(saved, Err(LibraryError::Conflict(_))));
+        assert_eq!(shelf.stored(), changed);
+    }
+
+    const FIND_COMMAND: &str = "brief-studio library find-moved FOLDER";
+
+    #[tokio::test]
+    async fn the_watch_page_says_that_a_film_is_missing_and_how_to_find_it() {
+        let shelf = Shelf::new().await;
+        let add_note = [("at", "0.5"), ("text", "Shorten this"), ("action", "add")];
+        shelf
+            .app
+            .post_form(&shelf.watch, Some(&shelf.cookie), &add_note)
+            .await;
+        let page = shelf.page().await;
+        for part in [
+            "<video id=\"screen\"",
+            "class=\"noteform\"",
+            "data-seek=\"0.5\"",
+            &format!("href=\"{}\"", shelf.file_url()),
+        ] {
+            assert!(page.contains(part), "{part}\n{page}");
+        }
+        assert!(!page.contains("missing"), "{page}");
+        assert!(!page.contains(FIND_COMMAND), "{page}");
+
+        fs::remove_file(shelf.path("harbor.mp4")).unwrap();
+        fs::remove_file(shelf.path("slides.pdf")).unwrap();
+        let page = shelf.page().await;
+        for part in [
+            "This video’s file is missing",
+            "“harbor.mp4” was moved",
+            FIND_COMMAND,
+            "Shorten this",
+            "Weekly review.",
+            "<b>Missing</b>",
+        ] {
+            assert!(page.contains(part), "{part}\n{page}");
+        }
+        // Nothing on the page asks for the film or the file, or needs a playing video.
+        for part in ["<video", "/movie/", "/file/", "/scenes/", "data-seek"] {
+            assert!(!page.contains(part), "{part}\n{page}");
+        }
+        assert!(!page.contains("class=\"noteform\""), "{page}");
+        assert!(!page.contains(&canonical(shelf.folder.path())), "{page}");
+    }
+
+    #[tokio::test]
+    async fn the_watch_page_tells_a_changed_film_from_a_missing_one() {
+        let shelf = Shelf::new().await;
+        fs::write(shelf.path("harbor.mp4"), sample_mp4_bytes(4096)).unwrap();
+        fs::write(shelf.path("slides.pdf"), b"%PDF-1.7 new plan").unwrap();
+        let page = shelf.page().await;
+        for part in [
+            "This video’s file was changed",
+            FIND_COMMAND,
+            "+ Add cut",
+            "<b>Changed</b>",
+        ] {
+            assert!(page.contains(part), "{part}\n{page}");
+        }
+        assert!(!page.contains("<video"), "{page}");
+    }
+
+    #[tokio::test]
+    async fn a_file_that_does_not_open_answers_with_a_page() {
+        let shelf = Shelf::new().await;
+        let url = shelf.file_url();
+        fs::remove_file(shelf.path("slides.pdf")).unwrap();
+        let (status, headers, body) = shelf.app.get(&url, Some(&shelf.cookie)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(headers[CONTENT_TYPE], "text/html; charset=utf-8");
+        let page = String::from_utf8(body).unwrap();
+        for part in ["This file is missing", "“Slides”", FIND_COMMAND] {
+            assert!(page.contains(part), "{part}\n{page}");
+        }
+
+        // Someone else learns nothing about it.
+        let other = shelf.app.create_user("other", None, false);
+        let other = shelf.app.session_cookie_for(&other);
+        let (status, _, body) = shelf.app.get(&url, Some(&other)).await;
+        assert_eq!((status, body.len()), (StatusCode::NOT_FOUND, 0));
+    }
+
+    /// Only the account owner works on the computer that holds the files.
+    #[tokio::test]
+    async fn a_member_is_sent_to_the_account_owner_for_a_missing_film() {
+        let shelf = Shelf::new().await;
+        shelf.app.create_user("member", None, false);
+        let sql = "UPDATE library_film SET owner_id =
+                       (SELECT id FROM auth_user WHERE username = 'member')";
+        let db = &shelf.app.state.db;
+        db.run_sync(|c| Ok(c.execute(sql, [])?)).unwrap();
+        let member = db
+            .run_sync(|c| db::get_user_by_username(c, "member"))
+            .unwrap()
+            .unwrap();
+        let cookie = shelf.app.session_cookie_for(&member);
+        fs::remove_file(shelf.path("harbor.mp4")).unwrap();
+        fs::remove_file(shelf.path("slides.pdf")).unwrap();
+        for url in [&shelf.watch, &shelf.file_url()] {
+            let (_, _, body) = shelf.app.get(url, Some(&cookie)).await;
+            let page = String::from_utf8(body).unwrap();
+            assert!(page.contains("Ask the account owner"), "{page}");
+            assert!(!page.contains(FIND_COMMAND), "{page}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_lost_production_offers_none_of_its_files() {
+        let shelf = Shelf::new().await;
+        let packet = build_valid_production_zip("Pilot one", &sample_mp4_bytes(1024));
+        let (_, _, body) = shelf
+            .app
+            .post_multipart(
+                "/produce/",
+                Some(&shelf.cookie),
+                &[],
+                &[("packet", "production.zip", "application/zip", &packet)],
+            )
+            .await;
+        let made: Value = serde_json::from_slice(&body).unwrap();
+        let watch = made["watch"].as_str().unwrap();
+        let assemble = made["source"].as_str().unwrap();
+        let (_, _, body) = shelf.app.get(watch, Some(&shelf.cookie)).await;
+        let page = String::from_utf8(body).unwrap();
+        assert!(page.contains(assemble), "{page}");
+        assert!(page.contains("/deck/"), "{page}");
+
+        let stored: String = shelf.read("SELECT path FROM library_production");
+        fs::remove_file(&stored).unwrap();
+        let (_, _, body) = shelf.app.get(watch, Some(&shelf.cookie)).await;
+        let page = String::from_utf8(body).unwrap();
+        assert!(!page.contains(assemble), "{page}");
+        assert!(!page.contains("/deck/"), "{page}");
+        // The film itself is a file of its own.
+        assert!(page.contains("<video"), "{page}");
+        assert!(page.contains("/movie/\""), "{page}");
+        let deck = assemble.replace("/assemble/", "/deliver/") + "deck/";
+        let (status, _, body) = shelf.app.get(&deck, Some(&shelf.cookie)).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        let page = String::from_utf8(body).unwrap();
+        assert!(page.contains("This file is missing"), "{page}");
     }
 }
