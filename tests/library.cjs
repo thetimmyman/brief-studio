@@ -37,9 +37,8 @@ async function desktop(page, name, width = 1440, height = 960) {
       if (/^https?:/.test(r.url()) && new URL(r.url()).hostname !== "127.0.0.1") errors.push("Unexpected network request");
     });
     await p.goto(pathToFileURL(setup).href);
-    await p.waitForSelector("#activationCode", { state: "attached" });
+    await p.waitForFunction(() => document.getElementById("activationCode")?.value.length > 12);
     assert.equal(new URL(p.url()).hash, "");
-    assert(await p.locator("#activationCode").evaluate((e) => e.value.length > 12));
     await desktop(p, "first-login");
     await desktop(p, "first-login-mobile", 390, 844);
     await password(p, pass);
@@ -94,7 +93,7 @@ async function desktop(page, name, width = 1440, height = 960) {
     await desktop(p, "sample-watch-mobile", 390, 844);
     await p.click(".back");
     await p.fill("#search", "No matches here");
-    assert(await p.isVisible("#empty"));
+    await p.waitForSelector("#empty");
     await p.click("#clear");
     assert.equal(await p.locator(".card:visible").count(), 1);
     await p.goto(new URL("/studio/", watch).href);

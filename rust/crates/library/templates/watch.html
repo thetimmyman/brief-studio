@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ film_title }}{% endblock %}
+{% block main %}
+<a class="back" href="/">← Videos</a>
+<section class="heading detail"><div><h1>{{ film_title }}</h1>
+<p class="count">{% if !film_collection.is_empty() %}{{ film_collection }} <span>·</span>{% endif %} {{ film_date }} <span>·</span> {{ cut_width }} × {{ cut_height }} <span>·</span> {{ cut_duration }}{% if !cut_version.is_empty() %} <span>·</span> {{ cut_version }}{% endif %}</p>
+</div>
+{% if let Some(prod_id) = production_id %}<a class="button" id="editCut" href="/studio/?source=/assemble/{{ prod_id }}/">Edit with notes ↗</a>{% elif !chapters.is_empty() %}
+<div class="draft-options">
+<a class="button secondary" href="/studio/?source=/script/{{ cut_id }}/">Draft from script</a>
+{% if allow_reuse %}<a class="button" id="reuse" href="/studio/?source=/scenes/{{ cut_id }}/" title="Start a draft with one still and the original mixed audio from each chapter">Reuse scenes ↗</a>{% endif %}
+</div>{% endif %}
+</section>
+{% if capture_failed %}<p class="banner" role="alert">Couldn’t recover media for every chapter. Check the original or use Draft from script for a text copy.</p>{% endif %}
+<div class="review">
+<section class="watch">
+<video id="screen" controls playsinline preload="metadata" aria-label="{{ film_title }} / {{ cut_label }}" poster="/poster/{{ cut_id }}/" src="/movie/{{ cut_id }}/"></video>
+<p id="mediaError" class="banner" role="alert" hidden>Can’t open this cut. Check that you are signed in and the original is still in place.</p>
+<div class="switch" aria-label="Cuts">
+{% for choice in cuts %}
+<a class="pill" href="/watch/{{ choice.id }}/" {% if choice.current %}aria-current="page"{% endif %}>{{ choice.label }} <span>{{ choice.duration }}</span></a>
+{% endfor %}
+<a href="/add/{{ film_id }}/" class="pill">+ Add cut</a>
+</div>
+{% if production_id.is_some() %}{% include "deliveries.html" %}{% endif %}
+{% if !files.is_empty() %}
+<section class="files"><h2>Companion files</h2><div class="filelist">
+{% for doc in files %}
+<div class="document"><a href="/file/{{ doc.id }}/"><span>{{ doc.suffix }}</span>{{ doc.label }} <b aria-hidden="true">↓</b></a>
+{% if doc.is_brief_json %}<a class="edit" href="/studio/?source=/source/{{ doc.id }}/">Edit in Studio ↗</a>{% endif %}</div>
+{% endfor %}
+</div></section>
+{% endif %}
+</section>
+<section class="rail">
+<div class="tabbar"><button id="notesTab" aria-controls="notes" aria-pressed="true">Notes <span>{{ notes.len() }}</span></button>
+{% if !chapters.is_empty() %}<button id="chapterTab" aria-controls="chapters" aria-pressed="false">Script <span>{{ chapters.len() }}</span></button>{% endif %}
+</div>
+<section id="notes">
+<form method="post" class="noteform">
+<input type="hidden" name="at" id="at" value="0"><input type="hidden" name="action" value="add">
+<label for="note">Note at <output id="stamp">0:00</output></label>
+<textarea id="note" name="text" maxlength="1500" rows="3" placeholder="What should change in this cut?" required></textarea>
+<button class="button">Save note</button></form>
+{% if !notes.is_empty() %}
+{% for note in notes %}
+<article class="note{% if note.done %} resolved{% endif %}">
+<form method="post"><input type="hidden" name="note" value="{{ note.id }}">
+<button type="button" class="seek" data-seek="{{ note.at }}">{{ note.stamp }}</button>
+<button class="bare" name="action" value="{% if note.done %}reopen{% else %}resolve{% endif %}">{% if note.done %}Reopen{% else %}Resolve{% endif %}</button>
+</form><p>{{ note.text }}</p>
+</article>
+{% endfor %}
+<a class="download" href="/notes/{{ cut_id }}/">Download notes ↓</a>
+{% else %}
+<p class="help">Pause the video to pin a note. Notes stay with this cut.</p>
+{% endif %}
+</section>
+{% if !chapters.is_empty() %}<section id="chapters" hidden>
+{% for chapter in chapters %}
+<button data-seek="{{ chapter.start }}" class="chapter"><span>{{ chapter.time }}</span><strong>{{ chapter.title }}</strong>
+{% if !chapter.text.is_empty() %}<p>{{ chapter.text }}</p>{% endif %}</button>
+{% endfor %}</section>{% endif %}
+</section></div>
+{% endblock %}

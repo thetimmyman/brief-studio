@@ -1,0 +1,49 @@
+[package]
+name = "library"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "brief-studio"
+path = "src/main.rs"
+
+[dependencies]
+kit = { path = "../kit" }
+kokoro = { path = "../kokoro" }
+packet = { path = "../packet" }
+studio = { path = "../studio" }
+askama = "0.14"
+axum = { version = "0.8", features = ["multipart"] }
+axum-extra = { version = "0.10", features = ["cookie-private", "form"] }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+hmac = "0.12"
+pbkdf2 = "0.12"
+rand = "0.9"
+rusqlite = { version = "0.32", features = ["bundled"] }
+rustix = { version = "1", features = ["fs"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.10"
+subtle = "2"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower-http = { version = "0.6", features = ["limit", "timeout"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tempfile = "3"
+tower = { version = "0.5", features = ["util"] }
+
+# Has its own main: the same program is the test and the writer it installs.
+[[test]]
+name = "browser"
+harness = false
+
+[lints]
+workspace = true
