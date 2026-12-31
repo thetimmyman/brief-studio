@@ -3,12 +3,16 @@
 <div class="filelist deliveries">
 {% if let Some(prod_id) = production_id %}
 {% for part in downloads %}
+{% if let Some(problem) = part.problem %}
+<div class="document gone"><span>{{ part.badge }}</span>{{ part.label }} <b>{{ problem.word() }}</b></div>
+{% else %}
 <div class="document"><a href="/deliver/{{ prod_id }}/{{ part.key }}/"><span>{{ part.badge }}</span>{{ part.label }} <b aria-hidden="true">↓</b></a></div>
+{% endif %}
 {% endfor %}
 {% endif %}
 </div>
 {% if !prior.is_empty() %}<details><summary>Earlier source snapshots</summary>
 {% for saved in prior %}<p><a class="edit" href="/deliver/{{ saved.id }}/packet/">{{ saved.created }} UTC · Download production ZIP</a></p>{% endfor %}
 </details>{% endif %}
-<small>These files reflect the saved cut. Choose Edit with notes to bring later feedback into a new draft.</small>
+<small>These files reflect the saved cut.{% if editable_id.is_some() %} Choose Edit with notes to bring later feedback into a new draft.{% endif %}</small>
 </section>

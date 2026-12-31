@@ -1,0 +1,4 @@
+{% if base.is_staff %}<p>If you {% if problem.is_changed() %}still have the original{% else %}moved it{% endif %}, run this in a terminal with the folder it is in now:</p>
+<code class="command">brief-studio library find-moved FOLDER</code>
+{% else %}<p>Ask the account owner to find it.</p>
+{% endif %}

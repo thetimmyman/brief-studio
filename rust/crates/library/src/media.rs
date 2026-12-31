@@ -27,7 +27,7 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tokio_util::io::ReaderStream;
 use uuid::Uuid;
 
-use crate::config::{expand_tilde, hex_encode, percent_encode, random_alnum};
+use crate::config::{expand_tilde, hex_encode, percent_encode, random_alnum, sha256_hex};
 use crate::db::{self, Chapter, Cut, Database, Film, Note, date_to_db, uuid_to_db};
 use crate::error::LibraryError;
 
@@ -199,13 +199,55 @@ pub fn identify(path: &Path) -> Result<(PathBuf, String, String), LibraryError> 
     Ok((canon, original, hex_encode(&hasher.finalize())))
 }
 
-pub fn open_verified(path: &str, expected_fingerprint: &str) -> Result<(File, u64), LibraryError> {
-    let file = File::open(path).map_err(|_| LibraryError::NotFound)?;
-    let meta = file.metadata().map_err(|_| LibraryError::NotFound)?;
-    if !meta.is_file() || fingerprint(&meta) != expected_fingerprint {
-        return Err(LibraryError::NotFound);
+/// Whether a stored fingerprint still describes a file. The first part is the device
+/// number, which a disk can change at every start of the computer, so it does not count.
+pub fn same_fingerprint(stored: &str, current: &str) -> bool {
+    match (stored.split_once(':'), current.split_once(':')) {
+        (Some((_, stored)), Some((_, current))) => stored == current,
+        _ => false,
+    }
+}
+
+/// Why a film or file of the library does not open.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileProblem {
+    Missing,
+    Changed,
+}
+
+impl FileProblem {
+    pub fn is_changed(&self) -> bool {
+        *self == Self::Changed
+    }
+
+    pub fn word(&self) -> &'static str {
+        match self {
+            Self::Missing => "Missing",
+            Self::Changed => "Changed",
+        }
+    }
+
+    /// Ends a sentence that starts with the file.
+    pub fn verdict(&self) -> &'static str {
+        match self {
+            Self::Missing => "is missing",
+            Self::Changed => "was changed",
+        }
+    }
+}
+
+/// Opens a file only if it is still the one the library recorded.
+pub fn open_recorded(path: &str, stored: &str) -> Result<(File, u64), FileProblem> {
+    let file = File::open(path).map_err(|_| FileProblem::Missing)?;
+    let meta = file.metadata().map_err(|_| FileProblem::Missing)?;
+    if !meta.is_file() || !same_fingerprint(stored, &fingerprint(&meta)) {
+        return Err(FileProblem::Changed);
     }
     Ok((file, meta.len()))
+}
+
+pub fn open_verified(path: &str, stored: &str) -> Result<(File, u64), LibraryError> {
+    open_recorded(path, stored).map_err(|_| LibraryError::NotFound)
 }
 
 pub fn kill_process_group(pid: u32) {
@@ -1219,6 +1261,11 @@ pub fn slugify(text: &str) -> String {
         }
     }
     out.trim_matches(|c| c == '-' || c == '_').to_owned()
+}
+
+/// Tells saved versions of a project apart.
+pub fn project_hash(project: &Value) -> Result<String, LibraryError> {
+    Ok(sha256_hex(canonical_python_json(project)?.as_bytes()))
 }
 
 pub fn canonical_python_json(value: &Value) -> Result<String, LibraryError> {

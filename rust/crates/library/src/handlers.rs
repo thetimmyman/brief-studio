@@ -31,19 +31,19 @@ use crate::brand::read_style;
 use crate::config::{
     MAX_BRAND_BYTES, MAX_FORM_BYTES, MAX_NARRATE_BODY_BYTES, MAX_REVISION_BYTES, MAX_UPLOAD_BYTES,
     MAX_WRITER_BODY_BYTES, SESSION_AGE_SECONDS, TempFileGuard, create_private_dir, random_urlsafe,
-    sha256_hex,
 };
 use crate::db::{self, NewCutRow, SessionPayload, User};
 use crate::error::LibraryError;
 use crate::media::{
-    ChapterInput, build_chapters, canonical_python_json, fingerprint, identify, inspect_movie,
-    open_verified, range_not_satisfiable, rebuild_scenes, script_project, slugify,
+    ChapterInput, FileProblem, build_chapters, fingerprint, identify, inspect_movie, open_recorded,
+    open_verified, project_hash, range_not_satisfiable, rebuild_scenes, script_project, slugify,
     stream_download_response, stream_movie_response, thumbnail,
 };
 use crate::templates::{
     AccountsTemplate, AddTemplate, AuthTemplate, BaseCtx, BrandPreview, BrandTemplate, ChapterView,
-    CutPill, DeliveryPartView, DocView, ExpiredTemplate, FilmCard, HomeTemplate, MemberRow,
-    NoteView, PriorProductionView, RevisionRow, RevisionsTemplate, WatchTemplate, render_html,
+    CutPill, DeliveryPartView, DocView, ExpiredTemplate, FilmCard, HomeTemplate, LostTemplate,
+    MemberRow, NoteView, PriorProductionView, RevisionRow, RevisionsTemplate, WatchTemplate,
+    render_html,
 };
 use crate::writing::{
     NarratorStatus, narrator_status, plain, request_for, run_narration, run_writer, valid_stage,
@@ -844,6 +844,27 @@ pub async fn home(
     )
 }
 
+/// The file name in quotes. The library's own copies have names that nobody knows.
+fn file_name_for_people(path: &str, data_dir: &Path) -> String {
+    let path = Path::new(path);
+    match path.file_name() {
+        Some(name) if !path.starts_with(data_dir) => format!("“{}”", name.to_string_lossy()),
+        _ => "It".to_owned(),
+    }
+}
+
+/// A page instead of a download for a file that does not open.
+fn lost_page(user: &User, label: &str, problem: FileProblem) -> Result<Response, LibraryError> {
+    render_html(
+        &LostTemplate {
+            base: BaseCtx::for_user(user, true, false, Vec::new()),
+            label: label.to_owned(),
+            problem,
+        },
+        StatusCode::NOT_FOUND,
+    )
+}
+
 pub async fn watch_get(
     State(state): State<Arc<AppState>>,
     Extension(auth): Extension<AuthContext>,
@@ -868,8 +889,37 @@ pub async fn watch_get(
         })
         .await?;
 
+    let (cut, versions, files, problem, zip_problem) = blocking(move || {
+        let problem = |path: &str, stamp: &str| open_recorded(path, stamp).err();
+        let files: Vec<DocView> = files
+            .into_iter()
+            .map(|d| {
+                let suffix = d.suffix();
+                DocView {
+                    problem: problem(&d.path, &d.fingerprint),
+                    is_brief_json: suffix == "JSON" && d.path.contains(".brief.json"),
+                    id: d.id.hyphenated().to_string(),
+                    suffix,
+                    label: d.label,
+                }
+            })
+            .collect();
+        let film = problem(&cut.path, &cut.fingerprint);
+        let zip = versions
+            .first()
+            .and_then(|p| problem(&p.path, &p.fingerprint));
+        (cut, versions, files, film, zip)
+    })
+    .await?;
+    let production_id = versions.first().map(|p| p.id.hyphenated().to_string());
+
     render_html(
         &WatchTemplate {
+            problem,
+            file_name: file_name_for_people(&cut.path, &state.config.data_dir),
+            files_lost: zip_problem.is_some() || files.iter().any(|d| d.problem.is_some()),
+            editable_id: production_id.clone().filter(|_| zip_problem.is_none()),
+            production_id,
             base: BaseCtx::for_user(user, true, false, flashes),
             film_id: film.id.hyphenated().to_string(),
             film_title: film.title,
@@ -883,10 +933,14 @@ pub async fn watch_get(
             cut_version: cut.version.clone(),
             allow_reuse: cut.seconds < 600.0,
             capture_failed: !query_param(raw.as_deref(), "capture").is_empty(),
-            production_id: versions.first().map(|p| p.id.hyphenated().to_string()),
             downloads: PARTS
                 .iter()
-                .map(|&(key, _, label, badge)| DeliveryPartView { key, label, badge })
+                .map(|&(key, _, label, badge)| DeliveryPartView {
+                    problem: if key == "movie" { problem } else { zip_problem },
+                    key,
+                    label,
+                    badge,
+                })
                 .collect(),
             prior: versions
                 .iter()
@@ -905,18 +959,7 @@ pub async fn watch_get(
                     label: c.label,
                 })
                 .collect(),
-            files: files
-                .into_iter()
-                .map(|d| {
-                    let suffix = d.suffix();
-                    DocView {
-                        is_brief_json: suffix == "JSON" && d.path.contains(".brief.json"),
-                        id: d.id.hyphenated().to_string(),
-                        suffix,
-                        label: d.label,
-                    }
-                })
-                .collect(),
+            files,
             notes: notes
                 .into_iter()
                 .map(|n| NoteView {
@@ -1049,7 +1092,11 @@ pub async fn attachment(
         .and_then(|n| n.to_str())
         .unwrap_or("file")
         .to_owned();
-    let (file, size) = open_verified_async(item.path, item.fingerprint).await?;
+    let opened = blocking(move || open_recorded(&item.path, &item.fingerprint)).await?;
+    let (file, size) = match opened {
+        Ok(opened) => opened,
+        Err(problem) => return lost_page(user, &item.label, problem),
+    };
     Ok(stream_download_response(
         file,
         size,
@@ -1433,7 +1480,7 @@ pub async fn produce_post(
         let chapters_json = serde_json::to_string(&build_chapters(&chapter_inputs, info.seconds)?)
             .map_err(|_| LibraryError::InvalidMedia("Chapter encoding failed."))?;
         let poster = thumbnail(&canon_prev, info.seconds, None, timeout, runner.as_ref())?;
-        let source_hash = sha256_hex(canonical_python_json(&pkt.project_json)?.as_bytes());
+        let source_hash = project_hash(&pkt.project_json)?;
         let archive_stamp = fingerprint(&fs::metadata(&tmp_zip)?);
 
         let stem = Uuid::new_v4().simple().to_string();
@@ -1525,7 +1572,7 @@ pub async fn deliver(
 ) -> Result<Response, LibraryError> {
     let (user, _) = require_user(&auth)?;
     let uid = user.id;
-    let (_, entry_path, _, _) = PARTS
+    let (_, entry_path, label, _) = PARTS
         .iter()
         .find(|&&(k, _, _, _)| k == part)
         .copied()
@@ -1549,15 +1596,22 @@ pub async fn deliver(
     let filename = format!("{prefix}-{leaf}");
     let data_dir = state.config.data_dir.clone();
 
+    let whole = matches!(part.as_str(), "movie" | "packet");
+    let (path, stamp) = if part == "movie" {
+        (cut.path, cut.fingerprint)
+    } else {
+        (production.path, production.fingerprint)
+    };
+    let (source, source_size) = match blocking(move || open_recorded(&path, &stamp)).await? {
+        Ok(opened) => opened,
+        Err(problem) => return lost_page(user, label, problem),
+    };
+
     let (file, size) = blocking(move || -> Result<(File, u64), LibraryError> {
-        if part == "packet" {
-            return open_verified(&production.path, &production.fingerprint);
+        if whole {
+            return Ok((source, source_size));
         }
-        if part == "movie" {
-            return open_verified(&cut.path, &cut.fingerprint);
-        }
-        let (archive_file, _) = open_verified(&production.path, &production.fingerprint)?;
-        let mut pkt = packet::read(archive_file, Limits::LIBRARY)?;
+        let mut pkt = packet::read(source, Limits::LIBRARY)?;
         let (guard, mut out_file) = TempFileGuard::create_in(&data_dir, "deliver", ".part")?;
         let out_path = guard
             .path()

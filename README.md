@@ -84,7 +84,7 @@ Run **brief-studio library init** for a fresh library, then **brief-studio libra
     brief-studio library init
     brief-studio library import /absolute/path/to/catalog.json --user owner
 
-Import only trusted files. Reimporting identical bytes under the same key preserves notes. Distinct movies become separate cuts. Imports are additive. Removing an entry from the manifest leaves its old record in the library. Keep the indexed files in place. If an original moves, update the path and reimport. A changed file will not play under the previous cut's identity.
+Import only trusted files. Reimporting identical bytes under the same key preserves notes. Distinct movies become separate cuts. Imports are additive. Removing an entry from the manifest leaves its old record in the library. The library plays the indexed files from the folder they are in. If you move them, run **brief-studio library find-moved FOLDER** with the folder they are in now; with **--dry-run** it only shows what it finds. A changed file will not play under the previous cut's identity.
 
 ## Build the portable kit
 

@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ label }}{% endblock %}
+{% block main %}<section class="sheet lostpage"><h1>This file {{ problem.verdict() }}</h1>
+<p>{% if problem.is_changed() %}“{{ label }}” is no longer the version that was added, so it does not open here.{% else %}“{{ label }}” was moved, renamed or deleted, or its drive is not connected.{% endif %}</p>
+{% include "find.html" %}
+<a class="button" href="/">Back to videos</a></section>{% endblock %}

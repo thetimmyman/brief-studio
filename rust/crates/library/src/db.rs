@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::config::open_private_new;
 use crate::error::LibraryError;
+use crate::media::same_fingerprint;
 
 const SCHEMA_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS "auth_user" (
@@ -700,15 +701,18 @@ pub fn find_previous_poster(
     digest: &str,
     fingerprint: &str,
 ) -> Result<Option<Vec<u8>>, LibraryError> {
-    let poster: Option<Vec<u8>> = conn
+    // An account has a film key once, and a film has a digest once.
+    let known: Option<(Vec<u8>, String)> = conn
         .query_row(
-            "SELECT c.poster FROM library_cut c JOIN library_film f ON f.id = c.film_id
-             WHERE f.owner_id = ?1 AND f.key = ?2 AND c.digest = ?3 AND c.fingerprint = ?4 LIMIT 1",
-            params![owner_id, key, digest, fingerprint],
-            |r| r.get(0),
+            "SELECT c.poster, c.fingerprint FROM library_cut c JOIN library_film f ON f.id = c.film_id
+             WHERE f.owner_id = ?1 AND f.key = ?2 AND c.digest = ?3",
+            params![owner_id, key, digest],
+            |r| Ok((r.get(0)?, r.get(1)?)),
         )
         .optional()?;
-    Ok(poster.filter(|p| !p.is_empty()))
+    Ok(known
+        .filter(|(poster, stored)| !poster.is_empty() && same_fingerprint(stored, fingerprint))
+        .map(|(poster, _)| poster))
 }
 
 pub fn list_attachments_for_film(
@@ -738,6 +742,96 @@ pub fn get_owned_attachment(
             map_attachment,
         )
         .optional()?)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordedKind {
+    Cut,
+    File,
+    Production,
+}
+
+/// A file on disk that the library points to, with what it knows about the content.
+#[derive(Debug, Clone)]
+pub struct RecordedFile {
+    pub film_id: String,
+    pub film: String,
+    pub kind: RecordedKind,
+    pub id: String,
+    /// The label, or for a production the day it was saved.
+    pub label: String,
+    pub path: String,
+    pub fingerprint: String,
+    /// The SHA-256 of a cut or file, or of the project in a production.
+    pub digest: String,
+    /// The SHA-256 of the movie in a production.
+    pub movie_digest: String,
+}
+
+/// Every recorded file of all accounts, in the order of the library page.
+pub fn list_recorded_files(conn: &Connection) -> Result<Vec<RecordedFile>, LibraryError> {
+    let mut stmt = conn.prepare(
+        "SELECT f.id, f.title, r.kind, r.id, r.label, r.path, r.fingerprint, r.digest, r.movie
+         FROM library_film f JOIN (
+             SELECT film_id, 0 AS kind, rank, id, label, path, fingerprint, digest, '' AS movie
+             FROM library_cut
+             UNION ALL
+             SELECT film_id, 1, rank, id, label, path, fingerprint, digest, ''
+             FROM library_attachment
+             UNION ALL
+             SELECT c.film_id, 2, 0, p.id, substr(p.created, 1, 10), p.path, p.fingerprint,
+                    p.project_hash, c.digest
+             FROM library_production p JOIN library_cut c ON c.id = p.cut_id
+         ) r ON r.film_id = f.id
+         ORDER BY f.date DESC, f.title, f.id, r.kind, r.rank, r.label",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(RecordedFile {
+            film_id: r.get(0)?,
+            film: r.get(1)?,
+            kind: match r.get::<_, i64>(2)? {
+                0 => RecordedKind::Cut,
+                1 => RecordedKind::File,
+                _ => RecordedKind::Production,
+            },
+            id: r.get(3)?,
+            label: r.get(4)?,
+            path: r.get(5)?,
+            fingerprint: r.get(6)?,
+            digest: r.get(7)?,
+            movie_digest: r.get(8)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+/// Saves a new path and fingerprint for each file, or none of them if one of the
+/// records is no longer the one that was read.
+pub fn save_new_places(
+    conn: &mut Connection,
+    found: &[(&RecordedFile, (String, String))],
+) -> Result<(), LibraryError> {
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    for (file, (path, fingerprint)) in found {
+        let table = match file.kind {
+            RecordedKind::Cut => "library_cut",
+            RecordedKind::File => "library_attachment",
+            RecordedKind::Production => "library_production",
+        };
+        let saved = tx.execute(
+            &format!(
+                "UPDATE {table} SET path = ?1, fingerprint = ?2
+                 WHERE id = ?3 AND path = ?4 AND fingerprint = ?5"
+            ),
+            params![path, fingerprint, file.id, file.path, file.fingerprint],
+        )?;
+        if saved != 1 {
+            return Err(LibraryError::Conflict(
+                "The library changed during the search, so nothing was saved. Run this again.",
+            ));
+        }
+    }
+    Ok(tx.commit()?)
 }
 
 pub fn list_notes_for_cut(conn: &Connection, cut_id: Uuid) -> Result<Vec<Note>, LibraryError> {

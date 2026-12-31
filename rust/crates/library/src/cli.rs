@@ -17,6 +17,7 @@ use crate::config::{Config, DEFAULT_PORT, InstanceLock, percent_encode, write_pr
 use crate::db::{self, Database, User};
 use crate::error::LibraryError;
 use crate::media::{ManifestFilm, PgProcessRunner, ProcessRunner, index_film};
+use crate::moved::find_moved_cli;
 use crate::stop::watch_for_stop;
 use crate::writing::{NarratorStatus, narrator_status_for_dir};
 
@@ -70,6 +71,20 @@ pub enum LibraryCommand {
         #[arg(long, value_name = "FOLDER")]
         root: Option<PathBuf>,
     },
+    /// Find films and files that you moved to another folder after adding them.
+    ///
+    /// Only a file with the same content counts. This also works while the library is open.
+    FindMoved {
+        /// Where to look, with all folders inside except hidden ones.
+        #[arg(required = true, value_name = "FOLDER")]
+        folders: Vec<PathBuf>,
+        /// Show what would be found and change nothing.
+        #[arg(long)]
+        dry_run: bool,
+        /// Your Brief Studio folder, if you run this somewhere else.
+        #[arg(long, value_name = "FOLDER")]
+        root: Option<PathBuf>,
+    },
     /// Preload a local style for one account without changing saved projects.
     #[command(visible_alias = "set_brand")]
     SetBrand {
@@ -113,6 +128,15 @@ pub fn run_library(args: &LibraryArgs) -> Result<(), LibraryError> {
             let config = load_config(root.clone(), DEFAULT_PORT)?;
             let db = Database::open(&config.db_path())?;
             import_manifest_cli(&db, manifest, user, config.media_timeout, &PgProcessRunner)
+        }
+        LibraryCommand::FindMoved {
+            folders,
+            dry_run,
+            root,
+        } => {
+            let config = load_config(root.clone(), DEFAULT_PORT)?;
+            let db = Database::open(&config.db_path())?;
+            find_moved_cli(&db, folders, *dry_run, &mut io::stdout())
         }
         LibraryCommand::SetBrand { file, user, root } => {
             let config = load_config(root.clone(), DEFAULT_PORT)?;

@@ -5,17 +5,27 @@
 <section class="heading detail"><div><h1>{{ film_title }}</h1>
 <p class="count">{% if !film_collection.is_empty() %}{{ film_collection }} <span>·</span>{% endif %} {{ film_date }} <span>·</span> {{ cut_width }} × {{ cut_height }} <span>·</span> {{ cut_duration }}{% if !cut_version.is_empty() %} <span>·</span> {{ cut_version }}{% endif %}</p>
 </div>
-{% if let Some(prod_id) = production_id %}<a class="button" id="editCut" href="/studio/?source=/assemble/{{ prod_id }}/">Edit with notes ↗</a>{% elif !chapters.is_empty() %}
+{% if let Some(prod_id) = editable_id %}<a class="button" id="editCut" href="/studio/?source=/assemble/{{ prod_id }}/">Edit with notes ↗</a>{% elif !chapters.is_empty() %}
 <div class="draft-options">
 <a class="button secondary" href="/studio/?source=/script/{{ cut_id }}/">Draft from script</a>
-{% if allow_reuse %}<a class="button" id="reuse" href="/studio/?source=/scenes/{{ cut_id }}/" title="Start a draft with one still and the original mixed audio from each chapter">Reuse scenes ↗</a>{% endif %}
+{% if allow_reuse && problem.is_none() %}<a class="button" id="reuse" href="/studio/?source=/scenes/{{ cut_id }}/" title="Start a draft with one still and the original mixed audio from each chapter">Reuse scenes ↗</a>{% endif %}
 </div>{% endif %}
 </section>
 {% if capture_failed %}<p class="banner" role="alert">Couldn’t recover media for every chapter. Check the original or use Draft from script for a text copy.</p>{% endif %}
 <div class="review">
 <section class="watch">
+{% if let Some(problem) = problem %}
+<section class="lost" aria-labelledby="lost">
+<h2 id="lost">This video’s file {{ problem.verdict() }}</h2>
+<p>{% if problem.is_changed() %}{{ file_name }} is no longer the version that was added, so it does not play here.{% else %}{{ file_name }} was moved, renamed or deleted, or its drive is not connected.{% endif %} Your notes are safe.</p>
+{% include "find.html" %}
+{% if problem.is_changed() %}<p>To use the new version, choose “Add cut” below.</p>{% endif %}
+<a class="button accent" href="/watch/{{ cut_id }}/">Check again</a>
+</section>
+{% else %}
 <video id="screen" controls playsinline preload="metadata" aria-label="{{ film_title }} / {{ cut_label }}" poster="/poster/{{ cut_id }}/" src="/movie/{{ cut_id }}/"></video>
 <p id="mediaError" class="banner" role="alert" hidden>Can’t open this cut. Check that you are signed in and the original is still in place.</p>
+{% endif %}
 <div class="switch" aria-label="Cuts">
 {% for choice in cuts %}
 <a class="pill" href="/watch/{{ choice.id }}/" {% if choice.current %}aria-current="page"{% endif %}>{{ choice.label }} <span>{{ choice.duration }}</span></a>
@@ -26,40 +36,47 @@
 {% if !files.is_empty() %}
 <section class="files"><h2>Companion files</h2><div class="filelist">
 {% for doc in files %}
+{% if let Some(problem) = doc.problem %}
+<div class="document gone"><span>{{ doc.suffix }}</span>{{ doc.label }} <b>{{ problem.word() }}</b></div>
+{% else %}
 <div class="document"><a href="/file/{{ doc.id }}/"><span>{{ doc.suffix }}</span>{{ doc.label }} <b aria-hidden="true">↓</b></a>
 {% if doc.is_brief_json %}<a class="edit" href="/studio/?source=/source/{{ doc.id }}/">Edit in Studio ↗</a>{% endif %}</div>
+{% endif %}
 {% endfor %}
 </div></section>
 {% endif %}
+{% if files_lost %}<p class="caption lostfiles">Missing or changed files can’t be opened. {% if !base.is_staff %}Ask the account owner to find them.{% else if problem.is_some() %}The command above finds them too.{% else %}If you moved them, run <code>brief-studio library find-moved FOLDER</code> in a terminal with the folder they are in now.{% endif %}</p>{% endif %}
 </section>
 <section class="rail">
 <div class="tabbar"><button id="notesTab" aria-controls="notes" aria-pressed="true">Notes <span>{{ notes.len() }}</span></button>
 {% if !chapters.is_empty() %}<button id="chapterTab" aria-controls="chapters" aria-pressed="false">Script <span>{{ chapters.len() }}</span></button>{% endif %}
 </div>
 <section id="notes">
+{% if problem.is_none() %}
 <form method="post" class="noteform">
 <input type="hidden" name="at" id="at" value="0"><input type="hidden" name="action" value="add">
 <label for="note">Note at <output id="stamp">0:00</output></label>
 <textarea id="note" name="text" maxlength="1500" rows="3" placeholder="What should change in this cut?" required></textarea>
 <button class="button">Save note</button></form>
+{% else %}<p class="help">You can add notes again when the video plays.</p>{% endif %}
 {% if !notes.is_empty() %}
 {% for note in notes %}
 <article class="note{% if note.done %} resolved{% endif %}">
 <form method="post"><input type="hidden" name="note" value="{{ note.id }}">
-<button type="button" class="seek" data-seek="{{ note.at }}">{{ note.stamp }}</button>
+{% if problem.is_none() %}<button type="button" class="seek" data-seek="{{ note.at }}">{{ note.stamp }}</button>{% else %}<span class="seek">{{ note.stamp }}</span>{% endif %}
 <button class="bare" name="action" value="{% if note.done %}reopen{% else %}resolve{% endif %}">{% if note.done %}Reopen{% else %}Resolve{% endif %}</button>
 </form><p>{{ note.text }}</p>
 </article>
 {% endfor %}
 <a class="download" href="/notes/{{ cut_id }}/">Download notes ↓</a>
-{% else %}
+{% else if problem.is_none() %}
 <p class="help">Pause the video to pin a note. Notes stay with this cut.</p>
 {% endif %}
 </section>
 {% if !chapters.is_empty() %}<section id="chapters" hidden>
 {% for chapter in chapters %}
-<button data-seek="{{ chapter.start }}" class="chapter"><span>{{ chapter.time }}</span><strong>{{ chapter.title }}</strong>
-{% if !chapter.text.is_empty() %}<p>{{ chapter.text }}</p>{% endif %}</button>
+{% if problem.is_none() %}<button data-seek="{{ chapter.start }}" class="chapter">{% else %}<div class="chapter">{% endif %}<span>{{ chapter.time }}</span><strong>{{ chapter.title }}</strong>
+{% if !chapter.text.is_empty() %}<p>{{ chapter.text }}</p>{% endif %}{% if problem.is_none() %}</button>{% else %}</div>{% endif %}
 {% endfor %}</section>{% endif %}
 </section></div>
 {% endblock %}

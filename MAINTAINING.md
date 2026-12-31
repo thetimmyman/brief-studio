@@ -66,14 +66,15 @@ Export the full narrated example in an interactive desktop browser as well. A he
 
 The `library` crate runs an `axum` server on IPv4 loopback backed by SQLite (`rusqlite`) and `askama` templates, keeping database compatibility with earlier installations. The data directory lives outside the source tree. Use a disposable directory (`BRIEF_STUDIO_HOME`) for development. The local import command accepts filesystem paths from the operator. The browser can only upload content or request an account-owned object by its ID.
 
-* `rust/crates/library/src/media.rs` indexes movie files, validates timing, builds cover frames, streams byte ranges and samples source clips on request.
+* `rust/crates/library/src/media.rs` indexes movie files, validates timing, builds cover frames, streams byte ranges and samples source clips on request. A stored `device:inode:size:time` must match the file, except for the device number, which can change at every start of the computer.
+* `rust/crates/library/src/moved.rs` implements `find-moved`. It looks for lost files by size, then compares the SHA-256, or the project and movie inside a production ZIP. It saves all new paths in one transaction and also works while the library runs.
 * `rust/crates/library/src/handlers.rs` serves authenticated playback, uploads, per-cut notes, production ZIP ingestion, revisions and the editor bridge.
 * `rust/crates/library/src/access.rs` and `auth.rs` enforce the route access matrix, session cookies, PBKDF2-SHA256 passwords and one-time activation tokens.
 * `rust/crates/library/src/brand.rs` handles account styles. Use `brief-studio library set-brand` to seed an empty profile without overwriting a different default:
 
       brief-studio library set-brand /path/to/team.brief-style.json --user owner
 
-* `rust/crates/library/src/cli.rs` implements `serve`, `open`, `init`, `import`, `set-brand` and `password`. Reset a forgotten password and revoke active sessions with:
+* `rust/crates/library/src/cli.rs` implements `serve`, `open`, `init`, `import`, `set-brand` and `password`, and starts `find-moved`. Reset a forgotten password and revoke active sessions with:
 
       brief-studio library password --user owner
 

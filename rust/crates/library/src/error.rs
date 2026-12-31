@@ -24,6 +24,8 @@ pub enum LibraryError {
     RootUnknown,
     #[error("Build the editor first: run brief-studio kit build in {}.", .0.display())]
     EditorNotBuilt(PathBuf),
+    #[error("{} is not a folder.", .0.display())]
+    NotAFolder(PathBuf),
     #[error("Active user not found.")]
     UserNotFound,
     #[error("{0}")]
@@ -129,6 +131,7 @@ impl IntoResponse for LibraryError {
             | Self::NoMatchingInstance
             | Self::RootUnknown
             | Self::EditorNotBuilt(_)
+            | Self::NotAFolder(_)
             | Self::UserNotFound
             | Self::AccountUnavailable(_)
             | Self::ConfirmationRequired
