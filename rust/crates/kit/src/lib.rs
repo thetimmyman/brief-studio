@@ -296,7 +296,7 @@ pub fn verify_release_zip(
     let mut actual_names = Vec::with_capacity(archive.len());
     for i in 0..archive.len() {
         let entry = archive.by_index(i)?;
-        actual_names.push(entry.name().to_owned());
+        actual_names.push(entry.name()?.into_owned());
     }
 
     let mut sorted_actual = actual_names.clone();
@@ -324,7 +324,7 @@ pub fn verify_release_zip(
     let home = env::home_dir();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
-        let name = entry.name().to_owned();
+        let name = entry.name()?.into_owned();
         let mut data = Vec::new();
         entry.read_to_end(&mut data)?;
 

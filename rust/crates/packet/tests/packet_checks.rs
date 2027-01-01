@@ -437,7 +437,7 @@ mod packet_checks {
     }
 
     #[test]
-    fn forged_zip_header_size_stopped_at_real_limit() {
+    fn forged_zip_header_size_is_refused_whatever_the_limit() {
         let mut fixture = build_fixture(&sample_scenes());
         // Highly compressible payload: 200 KiB of zeros compresses to ~250 bytes.
         fixture.preview_mp4 = vec![0u8; 200 * 1024];
@@ -466,14 +466,16 @@ mod packet_checks {
         }
         assert_eq!(patched, 2);
 
-        // Limit allows the normal files + WAV, but NOT the 200 KiB preview.mp4.
-        let small_limit = fixture.total_uncompressed_bytes() - 100 * 1024;
-        let limits = Limits {
-            max_total_bytes: small_limit,
+        // Reading stops as soon as the real data passes the declared size, so the file is
+        // broken and not merely too large: both for a limit below and far above the real size.
+        let small = Limits {
+            max_total_bytes: fixture.total_uncompressed_bytes() - 100 * 1024,
             ..Limits::LOCAL
         };
-        let err = read(Cursor::new(&zip), limits).err().unwrap();
-        assert!(matches!(err, PacketError::TooLarge));
+        for limits in [small, Limits::LOCAL] {
+            let err = read(Cursor::new(&zip), limits).err().unwrap();
+            assert!(matches!(err, PacketError::InvalidPacket), "{err:?}");
+        }
     }
 
     #[test]

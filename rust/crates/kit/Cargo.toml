@@ -14,7 +14,7 @@ sha2 = "0.10"
 studio = { path = "../studio" }
 tempfile = "3"
 thiserror = "2"
-zip = { version = "4", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [lints]
 workspace = true
