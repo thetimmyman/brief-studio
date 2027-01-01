@@ -377,7 +377,7 @@ mod kit_tests {
         let mut names = Vec::new();
         for i in 0..archive.len() {
             let entry = archive.by_index(i).unwrap();
-            names.push(entry.name().to_owned());
+            names.push(entry.name().unwrap().into_owned());
             assert_eq!(
                 entry.last_modified(),
                 Some(DateTime::from_date_and_time(2026, 1, 1, 0, 0, 0).unwrap())
@@ -416,9 +416,9 @@ mod kit_tests {
         let mut names = Vec::new();
         for i in 0..archive.len() {
             let entry = archive.by_index(i).unwrap();
-            names.push(entry.name().to_owned());
+            names.push(entry.name().unwrap().into_owned());
             #[cfg(unix)]
-            if entry.name() == "Brief Studio/Tools/bin/helper" {
+            if entry.name().unwrap() == "Brief Studio/Tools/bin/helper" {
                 assert_eq!(entry.unix_mode().map(|m| m & 0o777), Some(0o755));
             } else {
                 assert_eq!(entry.unix_mode().map(|m| m & 0o777), Some(0o644));
